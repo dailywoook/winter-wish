@@ -93,18 +93,19 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .link button{flex:none;height:48px;padding:0 18px;border:0;border-radius:16px;background:rgba(255,243,230,.14);font-weight:700}
 .note{font-size:13px;color:var(--soft);margin:6px 2px 14px}
 #shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
-/* 소원 쓰는 창: 크래프트지 편지지에 검은 글씨 */
-#write{--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
-#write>div{position:relative;color:var(--ink);padding:26px 26px calc(24px + env(safe-area-inset-bottom,0px));border-radius:8px 8px 0 0;background-color:var(--kraft);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -10px 34px rgba(20,10,30,.35),inset 0 1px 0 rgba(255,240,214,.55);
+/* 소원 쓰는 창: 화면 가운데에 놓이는 빈 크래프트지 편지지. --top과 --tall은 자판을 뺀 보이는 화면(wish.js) */
+#write{top:var(--top,0px);bottom:auto;height:var(--tall,100%);align-items:center;container-type:size;box-shadow:0 0 0 100vmax rgba(24,14,38,.36);animation:dim .3s ease-out;--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
+#write>div{position:relative;color:var(--ink);width:calc(100% - 40px);max-width:420px;max-height:calc(100% - 16px);padding:24px;border-radius:8px;animation:letter .3s ease-out;background-color:var(--kraft);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 14px 40px rgba(20,10,30,.4),inset 0 1px 0 rgba(255,240,214,.55);
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .07 1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .3' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 6 0 0 0 -4.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)' opacity='.42'/%3E%3Crect width='320' height='320' filter='url(%23g)' opacity='.34'/%3E%3C/svg%3E")}
-#write h2{padding-right:66px;margin-top:2px}
-#write .sub{padding-right:66px;margin-bottom:12px;color:var(--soft)}
+@keyframes letter{from{opacity:0;transform:scale(.95)}}
+@keyframes dim{from{opacity:0}}
+.unseen{position:absolute!important;width:1px;height:1px;margin:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #stamp{position:absolute;right:24px;top:22px;width:52px;height:62px;transform:rotate(4deg)}
-#write textarea{display:block;height:102px;padding:0 2px;border:0;border-radius:0;color:var(--ink);caret-color:var(--ink);font-size:19px;line-height:34px;background:linear-gradient(transparent 32px,rgba(23,18,13,.42) 32px 33px,transparent 33px) 0 0/100% 34px}
-#write textarea::placeholder{color:rgba(23,18,13,.66)}
+#write textarea{display:block;height:136px;margin-top:54px;padding:0 2px;border:0;border-radius:0;color:var(--ink);caret-color:var(--ink);font-size:19px;line-height:34px;background:linear-gradient(transparent 32px,rgba(23,18,13,.42) 32px 33px,transparent 33px) 0 0/100% 34px}
 #write textarea:focus{outline:0;background:linear-gradient(transparent 32px,rgba(23,18,13,.85) 32px 33px,transparent 33px) 0 0/100% 34px}
-#write .count{color:var(--soft);margin:6px 2px 14px}
-#write .kinds label{border:1px solid rgba(23,18,13,.38);border-radius:8px}
+#write .count{height:18px;color:var(--soft);margin:5px 2px 7px;visibility:hidden}
+#write .count.near{visibility:visible}
+#write .kinds label{justify-content:center;border:1px solid rgba(23,18,13,.38);border-radius:8px}
 #write .kinds label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:rgba(255,250,238,.55);font-weight:700}
 #write .kinds label:has(:focus-visible),#write button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #write .plain,#write .go{border-radius:8px}
@@ -114,34 +115,36 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 18px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#veil svg{opacity:.9}}
-@media(max-height:480px){#write>div{padding:16px 22px calc(14px + env(safe-area-inset-bottom,0px))}#write textarea{height:68px;padding:0 2px}#stamp{top:12px;width:40px;height:48px}.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.kinds{margin-bottom:10px}.kinds label{padding:4px 12px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
+@container(max-height:440px){#write>div{padding:14px 20px}#write textarea{height:102px;margin-top:0;width:calc(100% - 58px)}#stamp{right:18px;top:14px;width:44px;height:52px}#write .kinds{margin-bottom:10px}#write .kinds label{padding:4px 12px}#write .go,#write .plain{height:44px}}
+@container(max-height:290px){#write textarea{height:68px}#write .count{margin:0 2px 2px}#write .kinds label{padding:1px 12px}}
+@media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.kinds{margin-bottom:10px}.kinds label{padding:4px 12px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
 /* 친구 길에서는 길 이름이 보인다. 좁은 화면에서는 단추 아래 줄로 내려간다 */
 .named{--under:86px}
 @media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
 </style>
-<!-- 파일을 고치면 아래의 v=8를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=9를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=8",
-"./carol.js":"./carol.js?v=8",
-"./coat.js":"./coat.js?v=8",
-"./config.js":"./config.js?v=8",
-"./deer.js":"./deer.js?v=8",
-"./evening.js":"./evening.js?v=8",
-"./gaze.js":"./gaze.js?v=8",
-"./main.js":"./main.js?v=8",
-"./orbit.js":"./orbit.js?v=8",
-"./pace.js":"./pace.js?v=8",
-"./paint.js":"./paint.js?v=8",
-"./particles.js":"./particles.js?v=8",
-"./person.js":"./person.js?v=8",
-"./props.js":"./props.js?v=8",
-"./sound.js":"./sound.js?v=8",
-"./store.js":"./store.js?v=8",
-"./village.js":"./village.js?v=8",
-"./winter.js":"./winter.js?v=8"}}</script>
+"./animals.js":"./animals.js?v=9",
+"./carol.js":"./carol.js?v=9",
+"./coat.js":"./coat.js?v=9",
+"./config.js":"./config.js?v=9",
+"./deer.js":"./deer.js?v=9",
+"./evening.js":"./evening.js?v=9",
+"./gaze.js":"./gaze.js?v=9",
+"./main.js":"./main.js?v=9",
+"./orbit.js":"./orbit.js?v=9",
+"./pace.js":"./pace.js?v=9",
+"./paint.js":"./paint.js?v=9",
+"./particles.js":"./particles.js?v=9",
+"./person.js":"./person.js?v=9",
+"./props.js":"./props.js?v=9",
+"./sound.js":"./sound.js?v=9",
+"./store.js":"./store.js?v=9",
+"./village.js":"./village.js?v=9",
+"./winter.js":"./winter.js?v=9"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=8">
-<link rel="modulepreload" href="./winter.js?v=8">
+<link rel="modulepreload" href="./main.js?v=9">
+<link rel="modulepreload" href="./winter.js?v=9">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -167,15 +170,15 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
   <button id="leave" type="button">소원 두고 가기</button>
 </nav>
 
-<section id="write" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="writeH">
+<section id="write" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="writeH" aria-describedby="writeSub">
   <svg id="stamp" viewBox="0 0 52 62" aria-hidden="true"><rect x="2" y="2" width="48" height="58" fill="#fffaf0" stroke="#e8d2ad" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="0 6.625"/><rect x="7.5" y="7.5" width="37" height="47" fill="none" stroke="#17120d" stroke-opacity=".55" stroke-width=".8"/><use id="stampIcon" href="#lampShape" x="12" y="13" width="28" height="35"/></svg>
-  <h2 id="writeH">소원 하나 두고 가기</h2>
-  <p class="sub" id="writeSub">이름 없이 남아요. 짧게 한 줄이면 충분해요.</p>
-  <textarea id="wishText" maxlength="40" placeholder="내년엔 둘이서 바다 보러 가기" aria-label="소원"></textarea>
+  <h2 id="writeH" class="unseen">소원 하나 두고 가기</h2>
+  <p class="unseen" id="writeSub">이름 없이 남아요. 짧게 한 줄이면 충분해요.</p>
+  <textarea id="wishText" maxlength="40" aria-label="소원"></textarea>
   <div class="count" id="wishCount">0 / 40</div>
   <div class="kinds" role="radiogroup" aria-label="모양">
-    <label><input type="radio" name="kind" id="kLamp" value="lamp" checked><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#lampShape"/></svg>등불</label>
-    <label><input type="radio" name="kind" id="kGift" value="gift"><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#giftShape"/></svg>선물 상자</label>
+    <label><input type="radio" name="kind" id="kLamp" value="lamp" checked><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#lampShape"/></svg><span class="unseen">등불</span></label>
+    <label><input type="radio" name="kind" id="kGift" value="gift"><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#giftShape"/></svg><span class="unseen">선물 상자</span></label>
   </div>
   <div class="row"><button class="plain" type="button" data-close>닫기</button><button class="go" id="pick" type="button" disabled>자리 고르기</button></div>
 </div></section>
@@ -226,6 +229,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=8" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=9" onerror="lift()"></script>
 </body>
 </html>

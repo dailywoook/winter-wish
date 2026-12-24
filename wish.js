@@ -139,9 +139,13 @@ addEventListener('hashchange', () => go(location.hash.slice(1)));
 
 /* ---------- 소원 쓰기와 두기 ---------- */
 const text = $('wishText'), pick = $('pick');
-const onText = () => { $('wishCount').textContent = text.value.length + ' / 40'; pick.disabled = !clean(text.value); };
+const onText = () => { $('wishCount').textContent = text.value.length + ' / 40'; $('wishCount').classList.toggle('near', text.value.length >= 30); pick.disabled = !clean(text.value); };
 text.addEventListener('input', onText);
-$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요. 짧게 한 줄이면 충분해요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; onText(); open('write'); setTimeout(() => text.focus(), 250); });
+// 자판이 올라오면 남은 화면의 가운데로 편지지를 옮긴다(아이폰은 자판이 떠도 화면 높이를 줄이지 않는다)
+const eye = window.visualViewport;
+const fit = () => { if (!eye || eye.scale > 1.01) return; const s = $('write').style; s.setProperty('--top', eye.offsetTop + 'px'); s.setProperty('--tall', eye.height + 'px'); };
+eye?.addEventListener('resize', fit); eye?.addEventListener('scroll', fit);
+$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요. 짧게 한 줄이면 충분해요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
 $('askGo').addEventListener('click', () => $('leave').click());
 
 // 우표에는 고른 모양이 찍힌다
