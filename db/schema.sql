@@ -16,8 +16,8 @@ create table if not exists winter.wishes (
   path text not null,             -- 'everyone' 또는 winter.paths의 id
   text text not null check (char_length(text) between 1 and 40),
   kind text not null check (kind in ('lamp', 'gift')),
-  x real not null check (x between -12.01 and 12.01),
-  z real not null check (z between -7.81 and 7.81),
+  x real not null check (x between -15.7 and 15.7),
+  z real not null check (z between -10.3 and 10.3),
   hidden boolean not null default false,  -- true로 바꾸면 화면에서 사라진다
   author text not null,           -- 쓴 기기(되돌릴 수 없게 바꾼 값)
   visitor text not null,          -- 접속 주소(되돌릴 수 없게 바꾼 값). 도배를 막는 데만 쓴다

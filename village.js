@@ -7,11 +7,14 @@ const V = (...p) => new THREE.Vector3(...p), tube = (points, r, n = 20, seg = 8)
 const WOOD = '#8f5550', DARK = '#5a3440', RED = '#c4433c', GOLD = '#f0c070', CREAM = '#f6ead8', GREEN = '#4f8572';
 
 // 놓을 자리. 집은 [x, z, 방향, 크기, 문 색], 앞쪽 숲을 등지고 선다
-export const CABINS = [[-10.2, -2.5, .6, 1, RED], [3.3, -9.3, -.12, 1.08, GREEN], [-1.9, -10.1, .1, 1.05, '#b8683f'], [10.9, 2.2, -.55, 1, RED]];
-export const PROPS = { sleigh: [2.3, -5.9, -.75], nut: [[-10.2, .45], [-8.35, -.2]], sled: [8.7, 4.1, .5], wood: [-11.4, 3.4, .5],
-  cane: [[2.1, -7.25, .4], [4.35, -7.35, -.4], [8.8, 3.15, .7], [10, 4.6, .2], [-6.4, .5, -.3], [7.2, 6.4, .3]],
-  gifts: [[-.1, -7.7], [9.5, 4.7]], ball: [[1.1, -4.8, .34, RED], [.75, -5.25, .22, GOLD], [.3, -5.5, .3, GREEN], [8.3, 2.3, .3, '#c97fae'], [7.95, 2.8, .2, GOLD], [-9.9, 2.9, .3, GOLD], [6.8, 7.3, .28, RED]],
-  posts: [[[-11.4, 1.7], [-9.3, 1.8], [-7.6, 1.1], [-5.4, 1.1]], [[6.3, 7.5], [7.6, 5.6], [8.2, 3.5]], [[.5, -4.5], [1.9, -3.8], [3.7, -6.1]]] };
+// 자리는 넓히기 전의 들판에서 잰 값이고, WIDE배로 벌려 놓는다
+export const WIDE = 1.304, spread = ([x, z, ...rest]) => [x * WIDE, z * WIDE, ...rest];
+export const CABINS = [[-10.2, -2.5, .6, 1, RED], [2.5, -9.3, -.12, 1.08, GREEN], [-2.5, -10.1, .1, 1.05, '#b8683f'], [11.3, 2.2, -.55, 1, RED]].map(spread);
+const spots = { sleigh: [2.3, -5.9, -.75], nut: [[-10.2, .45], [-8.35, -.2]], sled: [8.7, 4.1, .5], wood: [-11.4, 3.4, .5],
+  cane: [[1.3, -7.25, .4], [3.55, -7.35, -.4], [8.8, 3.15, .7], [10, 4.6, .2], [-6.4, .5, -.3], [7.2, 6.4, .3]],
+  gifts: [[-.6, -7.7], [9.5, 4.7]], ball: [[1.1, -4.8, .34, RED], [.75, -5.25, .22, GOLD], [.3, -5.5, .3, GREEN], [8.3, 2.3, .3, '#c97fae'], [7.95, 2.8, .2, GOLD], [-9.9, 2.9, .3, GOLD], [6.8, 7.3, .28, RED]],
+  posts: [[[-11.4, 1.7], [-9.3, 1.8], [-7.6, 1.1], [-5.4, 1.1]], [[6.3, 7.5], [7.6, 5.6], [8.2, 3.5]], [[.5, -4.5], [1.9, -3.8], [3.1, -6.1]]] };
+export const PROPS = Object.fromEntries(Object.entries(spots).map(([k, v]) => [k, k === 'posts' ? v.map(line => line.map(spread)) : typeof v[0] === 'number' ? spread(v) : v.map(spread)]));
 
 export function makeVillage({ scene, add, paint, height, present, wreath, snowSlab: slabOf, hang, block, screen, SNOW }) {
   const snowSlab = (w, d, h, off) => slabOf(w, d, h, off, w * d > 4 ? 5 : 3);

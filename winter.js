@@ -9,7 +9,7 @@ import { GIVE, giving, makePerson } from './person.js';
 import { makeDeer } from './deer.js';
 import { makeCritter } from './animals.js';
 import { leafage, unseen } from './props.js';
-import { CABINS, PROPS, makeVillage } from './village.js';
+import { CABINS, PROPS, WIDE, makeVillage, spread as wider } from './village.js';
 import { MOON, air, dimmer, evening, lit, reach, shaded } from './evening.js';
 import { makeGaze } from './gaze.js';
 import { among, makeParticles } from './particles.js';
@@ -19,10 +19,10 @@ const { sin, cos, abs, min, max, PI, hypot, exp, floor, sqrt, atan2 } = Math;
 const V3 = THREE.Vector3;
 
 /* ---------- 조절값 ---------- */
-const FIELD = { x: 12, z: 7.8 };   // 걸어 다닐 수 있는 들판의 반너비, 반길이
+const FIELD = { x: 15.6, z: 10.2 };   // 걸어 다닐 수 있는 들판의 반너비, 반길이
 const MOVE = { walk: 2.2, run: 5.4, far: 5, top: 3.1, push: 2, slip: .22, fall: 3.4, careful: 1.05, glide: 1.8 }; // 걷기와 달리기 빠르기, 이만큼 멀면 달린다, 얼음 위 최고 속도, 발로 미는 힘, 얼음의 마찰, 넘어졌다 일어나는 시간, 얼음 위 조심조심 걷는 빠르기, 이보다 빠르면 미끄러진다
 const HIPS = .7577, mix = (a, b, k) => a + (b - a) * k; // 엉덩이 높이(사람과 같은 값)
-const START = [4.4, 7.1], FIR = [-4.6, -3.6], TREE = 1.7, SNOWMAN = [-6.7, 2.5]; // 사람은 앞쪽 눈밭에서, 큰 트리는 강 건너 들판의 왼쪽 가운데에
+const START = [5.7, 9.2], FIR = [-6, -4.7], TREE = 1.7, SNOWMAN = [-8.7, 3.3]; // 사람은 앞쪽 눈밭에서, 큰 트리는 강 건너 들판의 왼쪽 가운데에
 const MAX_LIGHTS = 9; // 눈을 비추는 불빛의 수
 const SNOW = '#ece6f4';
 const FAR = 1; // 이 층에 둔 것은 얼음에 비치지 않는다: 깊은 숲, 눈 무더기, 발자국, 눈송이
@@ -45,19 +45,19 @@ const smooth = (a, b, x) => (x = min(1, max(0, (x - a) / (b - a))), x * x * (3 -
 const wrap = a => atan2(sin(a), cos(a));
 // 언 강: 오른쪽 뒤에서 나와 왼쪽 앞으로 비스듬히 흐른다. 강을 따라 잰 자리(s)와 가로지른 거리(n)로 바꾼 뒤,
 // 가운데 줄(bend)과 반폭(halfW)으로 강가까지의 거리(안쪽이 음수)를 구한다
-const COURSE = { x: 2.93, z: 2.1, c: cos(.94), s: sin(.94) }, along = (x, z) => [(x - COURSE.x) * COURSE.c - (z - COURSE.z) * COURSE.s, (x - COURSE.x) * COURSE.s + (z - COURSE.z) * COURSE.c];
+const COURSE = { x: 3.82, z: 2.74, c: cos(.94), s: sin(.94) }, along = (x, z) => [(x - COURSE.x) * COURSE.c - (z - COURSE.z) * COURSE.s, (x - COURSE.x) * COURSE.s + (z - COURSE.z) * COURSE.c];
 const bend = s => -.2 + .75 * sin(s * .32 + .6) + .3 * sin(s * .8 + 1.3);
 const bendD = s => .75 * .32 * cos(s * .32 + .6) + .3 * .8 * cos(s * .8 + 1.3);
-const halfW = s => 2.3 + .3 * sin(s * .5 + 2);
+const halfW = s => 2.6 + .3 * sin(s * .5 + 2);
 const riverDist = (x, z) => { const [s, n] = along(x, z); return (abs(n - bend(s)) - halfW(s)) / sqrt(1 + bendD(s) ** 2); };
 const RIVER = `float bend(float x){return -.2+.75*sin(x*.32+.6)+.3*sin(x*.8+1.3);}
 float bendD(float x){return .75*.32*cos(x*.32+.6)+.3*.8*cos(x*.8+1.3);}
-float halfW(float x){return 2.3+.3*sin(x*.5+2.);}
+float halfW(float x){return 2.6+.3*sin(x*.5+2.);}
 float rdist(vec2 w){w-=vec2(${COURSE.x},${COURSE.z});vec2 p=vec2(w.x*${COURSE.c.toFixed(5)}-w.y*${COURSE.s.toFixed(5)},w.x*${COURSE.s.toFixed(5)}+w.y*${COURSE.c.toFixed(5)});float d=bendD(p.x);return (abs(p.y-bend(p.x))-halfW(p.x))/sqrt(1.+d*d);}
 `;
 const lump = (x, z) => sin(x * 1.1 + z * .7) * .5 + sin(x * .43 - z * 1.3 + 2) * .6 + sin(x * 2.3 + z * 2.1) * .18;
 const ground = (x, z) => {
-  const d = riverDist(x, z), out = smooth(.3, 1.6, d), edge = max(abs(x) / FIELD.x, abs(z) / FIELD.z), back = smooth(-10, -18, z); // 뒤쪽은 숲이 선 언덕으로 높아진다
+  const d = riverDist(x, z), out = smooth(.3, 1.6, d), edge = max(abs(x) / FIELD.x, abs(z) / FIELD.z), back = smooth(-13, -23, z); // 뒤쪽은 숲이 선 언덕으로 높아진다
   return -.5 + smooth(0, .22, d) * .6 + out * (.14 + .1 * lump(x * 1.6, z * 1.6)) + smooth(1.5, 5, d) * (.12 + .1 * sin(x * .5 + z * .4)) + smooth(1, 1.8, edge) * (1.6 + 1.4 * back) * smooth(.2, 4.5, d); // 강이 지나는 골짜기는 낮게 둔다
 };
 const surface = (x, z) => max(0, ground(x, z)); // 사람이 딛는 높이. 강 위는 얼음
@@ -73,6 +73,9 @@ const LAMPS = MAX_LIGHTS + 3; // 등불 하나, 두고 간 불빛, 사라지는 
 const LAMP = `uniform vec4 lp[${LAMPS}];uniform float rch;
 vec3 lamp(vec3 p){vec3 o=vec3(0.);for(int i=0;i<${LAMPS};i++){if(lp[i].w<=0.)break;vec3 d=(lp[i].xyz-p)*vec3(1.,1.25,1.);float q=dot(d,d);
  o+=lp[i].w*vec3(1.5,.62,.17)/(.22+q*2.2)*smoothstep(rch,.2,q);}return o;}`;
+// 지도의 끝으로 갈수록 짙은 남보라에 잠긴다. 등불을 들고 가면 그 둘레는 다시 밝다
+const RIM = `
+vec3 rim(vec2 p){vec2 q=(p+vec2(0.,2.6))/vec2(19.5,15.5);float e=smoothstep(.8,1.42,length(q)+(fb(p*.35)-.47)*.22);return mix(vec3(1.),vec3(.17,.17,.36),e);}`;
 const lamps = { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -9, 0, 0)) };
 
 const FULL_QUAD = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -114,7 +117,7 @@ function paint(color, { glow = 0, freq = 1.3, vary = .6, own = false } = {}) {
         #endif
         vWP=(modelMatrix*q).xyz;vWN=normalize(mat3(modelMatrix)*qn);`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;uniform vec3 wm[5];uniform mat4 own;uniform float fq,vy;vec4 DB=vec4(.5);' + NOISE + LAMP + DAB)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;uniform vec3 wm[5];uniform mat4 own;uniform float fq,vy;vec4 DB=vec4(.5);' + NOISE + LAMP + DAB + RIM)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         float fl=smoothstep(.8,.95,vWN.y);${own ? 'vec3 BP=(own*vec4(vWP,1.)).xyz;DB=dab(face(BP,mat3(own)*vWN)*4.2,1.1);fl=0.;' : 'vec3 BP=vWP;DB=mix(dab(face(vWP,vWN)*2.1,1.1),dab(vWP.xz*1.25,-.55),fl);'}
         normal=normalize(normal+(viewMatrix*vec4((DB.xyz-.5)*vec3(.5,.25,.5)*min(bk,1.2)*mix(.7,.2,fl),0.)).xyz);`)
@@ -131,7 +134,7 @@ function paint(color, { glow = 0, freq = 1.3, vary = .6, own = false } = {}) {
         vec3 oc=mix(sh,li,b);
         float fr=pow(1.-clamp(dot(normalize(vViewPosition),normalize(normal)),0.,1.),3.);
         oc+=dc*wm[4]*fr*.55*up;
-        oc+=dc*lamp(vWP+vWN*.05);outgoingLight=oc+totalEmissiveRadiance*(.8+.4*n1);
+        ${own ? '' : 'oc*=rim(vWP.xz);'}oc+=dc*lamp(vWP+vWN*.05);outgoingLight=oc+totalEmissiveRadiance*(.8+.4*n1);
         #include <opaque_fragment>${own === true ? '\ngl_FragColor.a=0.;' : ''}`); // 알파 0은 사람이라는 표시. 붓질이 사람을 따로 다룬다
   };
   m.customProgramCacheKey = () => 'ice' + (own > 1 ? 'deer' : own);
@@ -160,19 +163,23 @@ function snowSlab(w, d, h, off = 0, fine = 6) {
 
 /* ---------- 배경: 나무 ---------- */
 // 샷아웃의 뭉게 나무: 둥근 덩이 여덟 개를 뭉치고 위에 눈을 얹었다
-function puffTree(s, id) {
+function puff(id, fine) { // [잎, 눈]
   seed = id;
-  const g = new THREE.Group(), leaf = [], snow = [];
+  const leaf = [], snow = [];
   for (let i = 0; i < 8; i++) {
     const a = i * 2.4, r = i ? between(.25, .62) : 0, y = between(-.2, .45) + (i ? 0 : .3), k = between(.42, .62);
-    const b = new THREE.IcosahedronGeometry(k, 4), p = b.attributes.position;
+    const b = new THREE.IcosahedronGeometry(k, fine), p = b.attributes.position;
     for (let j = 0; j < p.count; j++) { const x = p.getX(j), yy = p.getY(j), z = p.getZ(j), n = 1 + .09 * lump(x * 6 + i, z * 6 + yy * 5); p.setXYZ(j, x * n, yy * n, z * n); }
     leaf.push(b.translate(cos(a) * r, 1.25 + y, sin(a) * r));
     snow.push(b.clone().scale(.93, .62, .93).translate(0, (1.25 + y) * .38 + k * .47, 0));
   }
   const whole = l => { const m = mergeVertices(mergeGeometries(l.map(q => { q.deleteAttribute('normal'); q.deleteAttribute('uv'); return q; })), 1e-4); m.computeVertexNormals(); return m; };
+  return [whole(leaf), whole(snow)];
+}
+function puffTree(s, id) {
+  const g = new THREE.Group(), [leaf, snow] = puff(id, 4);
   add(g, new THREE.CylinderGeometry(.08, .12, .9, 8), paint('#6a3a3c'), [0, .4, 0]);
-  add(g, whole(leaf), paint('#5f68b8')); add(g, whole(snow), paint(SNOW, { vary: .3 }));
+  add(g, leaf, paint('#5f68b8')); add(g, snow, paint(SNOW, { vary: .3 }));
   g.scale.setScalar(s); return g;
 }
 // 샷아웃 광장의 트리: 매끈한 고깔을 층층이 쌓고 층마다 눈을 얹는다. 큰 트리, 작은 트리, 숲이 같은 모양을 쓴다
@@ -278,7 +285,7 @@ function wreath() {
 }
 
 /* ---------- 얼음 ---------- */
-const ICE_FRAG = `uniform sampler2D tDiffuse;uniform float t;uniform vec3 moon;uniform vec3 rp;varying vec4 u;varying vec3 w;` + NOISE + LAMP + DAB + RIVER + `
+const ICE_FRAG = `uniform sampler2D tDiffuse;uniform float t;uniform vec3 moon;uniform vec3 rp;varying vec4 u;varying vec3 w;` + NOISE + LAMP + DAB + RIVER + RIM + `
 void main(){vec2 p0=w.xz;vec4 DB=dab(p0*1.3,.35);vec2 p=p0+(DB.xy-.5)*.14*bk;
  float a=fb(p*.42+4.),b=fb(p*1.2+20.),n=fb(p*vec2(2.,5.)),s=fb(p*vec2(1.3,9.)+7.);
  vec4 q=u;q.xy+=(vec2(n,fb(p*vec2(2.,5.)+31.))-.47)*.022*q.w;
@@ -292,15 +299,15 @@ void main(){vec2 p0=w.xz;vec4 DB=dab(p0*1.3,.35);vec2 p=p0+(DB.xy-.5)*.14*bk;
  col*=moon;col=mix(col,r*vec3(.80,.85,1.),.34);
  float ta=t-rp.z,R=length(p-rp.xy)+(fb(p*6.)-.47)*.05;
  for(int i=0;i<2;i++){float k=ta-float(i)*.3;if(k>0.)col+=vec3(1.,.82,.66)*smoothstep(.028,.0,abs(R-k*.6))*exp(-k*2.2)*.6;}
- col*=1.+(DB.y-.5)*.2*bk;p=p0;vec3 L=lamp(vec3(p.x,.06,p.y));col*=1.+L*1.5;col+=L*vec3(.15,.10,.09);
+ vec3 hem=rim(p0);col*=1.+(DB.y-.5)*.2*bk;col*=hem;p=p0;vec3 L=lamp(vec3(p.x,.06,p.y));col*=1.+L*1.5;col+=L*vec3(.15,.10,.09);
  // 강가에 밀려 쌓인 눈가루
  float d=rdist(p0);
- col=mix(col,vec3(.50,.45,.76)*moon,smoothstep(-1.,.0,d+(b-.47)*.9)*.6);
+ col=mix(col,vec3(.50,.45,.76)*moon*hem,smoothstep(-1.,.0,d+(b-.47)*.9)*.6);
  gl_FragColor=vec4(col,1.);}`;
 // 강 모양의 띠. 로컬 xy 평면에 깔고 눕힌다(로컬 y = 월드 -z)
 function riverStrip(pad) {
   const pos = [], idx = []; let i = 0;
-  for (let x = -34; x <= 34.01; x += .25, i++) {
+  for (let x = -44; x <= 44.01; x += .25, i++) {
     const c = bend(x), h = halfW(x) + pad; for (const n of [c - h, c + h]) pos.push(COURSE.x + x * COURSE.c + n * COURSE.s, -(COURSE.z - x * COURSE.s + n * COURSE.c), 0);
     if (i) { const a = (i - 1) * 2; idx.push(a + 1, a + 3, a + 2, a + 1, a + 2, a); }
   }
@@ -325,9 +332,9 @@ export async function make(renderer, canvas, still, opt = {}) {
 
   // 눈 덮인 들판. 강가는 얼음 밑으로 낮게 내려간다
   await rest();
-  const land = new THREE.PlaneGeometry(2, 2, 300, 220).rotateX(-PI / 2), lp = land.attributes.position;
+  const land = new THREE.PlaneGeometry(2, 2, 350, 260).rotateX(-PI / 2), lp = land.attributes.position;
   await rest();
-  for (let i = 0; i < lp.count; i++) { const u = lp.getX(i), v = lp.getZ(i), x = 34 * u * (.4 + .6 * u * u), z = 26 * v * (.33 + .67 * v * v); /* 걸어 다니는 들판과 강가는 촘촘하게 */ lp.setX(i, x); lp.setZ(i, z); lp.setY(i, ground(x, z)); }
+  for (let i = 0; i < lp.count; i++) { const u = lp.getX(i), v = lp.getZ(i), x = 44 * u * (.4 + .6 * u * u), z = 34 * v * (.33 + .67 * v * v); /* 걸어 다니는 들판과 강가는 촘촘하게 */ lp.setX(i, x); lp.setZ(i, z); lp.setY(i, ground(x, z)); }
   await rest();
   land.computeVertexNormals();
   { const m = add(scene, land, paint(SNOW, { freq: .6, vary: .35 })); m.castShadow = false; m.renderOrder = 1; } // 땅은 맨 뒤에 칠해, 가려지는 곳을 헛되이 칠하지 않는다
@@ -336,31 +343,32 @@ export async function make(renderer, canvas, still, opt = {}) {
   const block = []; // 사람이 지나가지 못하는 것: [x, z, 반지름]
   const place = (o, x, z, ry = 0, s = 1) => { o.position.set(x, ground(x, z) - .02, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
   // 뭉게 나무: 강을 따라 양쪽에 비스듬히 줄지어 선다. [강을 따라 잰 자리, 강 가운데에서 떨어진 거리, 크기]
-  const SMALL = [[2.1, 23, -9.9, 4.9], [1.8, 29, 9.8, 7.3], [2.2, 31, -9.4, -7.4], [2, 41, 5.9, -10.9], [1.9, 53, 11.2, -1.9]]; // 들판의 작은 전나무: [높이, 씨앗, x, z]
+  const SMALL = [[2.1, 23, -9.9, 4.9], [1.8, 29, 9.8, 7.3], [2.2, 31, -9.4, -7.4], [2, 41, 5.9, -10.9], [1.9, 53, 11.2, -1.9]].map(([h, s, x, z]) => [h, s, x * WIDE, z * WIDE]); // 들판의 작은 전나무: [높이, 씨앗, x, z]
   const clear = (x, z, r) => riverDist(x, z) > .9 && hypot(x - START[0], z - START[1]) > r && hypot(x - FIR[0], z - FIR[1]) > 4.6 && hypot(x - SNOWMAN[0], z - SNOWMAN[1]) > 1.8
     && !CABINS.some(([cx, cz]) => hypot(x - cx, z - cz) < 3.1 || z > cz && z - cz < 6 && abs(x - cx) < 2.4) && !SMALL.some(([, , fx, fz]) => hypot(x - fx, z - fz) < 1.7) && ![PROPS.sleigh, PROPS.sled, PROPS.wood, ...PROPS.nut, ...PROPS.cane, ...PROPS.gifts, ...PROPS.ball, ...PROPS.posts.flat()].some(([px, pz]) => hypot(x - px, z - pz) < 1.5);
   let ti = 0;
   for (const [s, n, k] of [[-13.4, -4.6, 1.35], [-10.4, -5.2, 1.15], [-7.6, -5.6, 1.3], [4.4, -4.6, 1.15], [7.4, -4.8, 1.4], [10.4, -4.7, 1.25], [13.6, -5.4, 1.45], [16.8, -4.9, 1.3], [20, -5.6, 1.4],
     [-12, 4.7, 1.3], [-8.6, 4.5, 1.2], [-4.8, 5.4, 1.05], [2.2, 4.6, 1.05], [7.8, 4.7, 1.15], [10.6, 5.4, 1.4], [13.8, 4.7, 1.3], [17, 5.6, 1.45], [2.6, 9.4, 1.35], [8.6, 8.6, 1.3], [12, 8.4, 1.35]]) {
-    const x = COURSE.x + s * COURSE.c + n * COURSE.s, z = COURSE.z - s * COURSE.s + n * COURSE.c; if (!clear(x, z, 1.8)) continue;
+    const S = s * WIDE, N = n * 1.15, x = COURSE.x + S * COURSE.c + N * COURSE.s, z = COURSE.z - S * COURSE.s + N * COURSE.c; if (!clear(x, z, 1.8)) continue;
     await rest(); place(puffTree(k, 16 + ti * 3), x, z, ti * 1.7); block.push([x, z, .42 * k]); screen.push([x, z, 1.05 * k, .5 * k, 2.6 * k]); ti++;
   }
-  // 고깔 나무 숲: 들판의 뒤와 양옆을 두른다. 강이 흘러나오는 길은 비워 둔다. 한 덩어리로 묶어 한 번에 그린다
-  { const near = [[], [], []], deep = [[], [], []]; // 깊은 숲은 그림자를 드리우지 않는다
+  // 숲: 강가의 뭉게 나무를 크게 키워 들판의 뒤와 양옆에 두른다. 크기와 자리는 들쭉날쭉하고, 집 바로 뒤와 강이 흘러나오는 길은 비워 둔다. 한 덩어리로 묶어 한 번에 그린다
+  { const near = [[], [], []], deep = [[], [], []], stand = []; // 깊은 숲은 그림자를 드리우지 않는다
+    const shapes = []; for (let i = 0; i < 5; i++) { await rest(); shapes.push([puff(301 + i * 7, 3), puff(301 + i * 7, 2)]); }
     seed = 2718;
-    for (let n = 0, tries = 0; n < 116 && tries < 6000; tries++) {
-      const x = between(-23, 23), z = between(-21, 5), side = abs(x) > 13.2; if (!(z < -11 || side && z < 4) || riverDist(x, z) < 1.5) continue;
-      if (!clear(x, z, 3) || block.some(([bx, bz, r]) => hypot(x - bx, z - bz) < r + (z < -14 ? .85 : 1.2))) continue;
-      const h = z < -12.5 ? between(4.6, 7.8) : between(3.2, 5.2), y = ground(x, z) - .05, lean = between(-.025, .025), set = g => g.rotateZ(lean).translate(x, y, z), [green, snowy, wood] = z < -15 ? deep : near;
-      wood.push(set(new THREE.CylinderGeometry(.03 * h, .036 * h, h * .16, 7).translate(0, h * .05, 0))); tiers(h, 5, z < -14 ? 14 : 20, green, snowy, set);
-      block.push([x, z, .3 + h * .04]); n++; if (n % 8 === 0) await rest();
+    for (let n = 0, tries = 0; n < 104 && tries < 9000; tries++) {
+      const x = between(-31, 31), z = between(-29, 6), k = 1.5 + 2.9 * rnd() ** 1.5, wide = k * 1.1, room = between(.55, .98); if (!(z < -14.5 || abs(x) > 17.4) || riverDist(x, z) < .9 + wide) continue;
+      if (!clear(x, z, 3) || CABINS.some(([cx, cz]) => hypot(x - cx, z - cz) < 3.6 + wide) || block.some(([bx, bz, r]) => hypot(x - bx, z - bz) < r + wide * .6) || stand.some(([bx, bz, r]) => hypot(x - bx, z - bz) < (r + wide) * room)) continue;
+      const far = z < -19 || abs(x) > 23, y = ground(x, z) - .16 * k, turn = between(0, 6.28), tall = between(.92, 1.2), kind = shapes[floor(rnd() * 5)][far ? 1 : 0], set = g => g.scale(k, k * tall, k).rotateY(turn).translate(x, y, z), [leaf, snow, wood] = far ? deep : near;
+      wood.push(set(new THREE.CylinderGeometry(.08, .12, .9, 7).translate(0, .4, 0))); leaf.push(set(kind[0].clone())); snow.push(set(kind[1].clone()));
+      stand.push([x, z, wide]); block.push([x, z, .3 + k * .2]); n++; if (n % 8 === 0) await rest();
     }
-    for (const [green, snowy, wood] of [near, deep]) for (const m of [add(scene, mergeGeometries(wood), paint('#6a3a3c')), add(scene, mergeGeometries(green), paint(TIER.green)), add(scene, mergeGeometries(snowy), paint(TIER.snow, { vary: 1 }))]) { m.castShadow = m.material === paint(TIER.green) && green === near[0]; if (green === deep[0]) m.layers.set(FAR); } }
+    for (const [leaf, snow, wood] of [near, deep]) for (const m of [add(scene, mergeGeometries(wood), paint('#6a3a3c')), add(scene, mergeGeometries(leaf), paint('#525aa8')), add(scene, mergeGeometries(snow), paint(SNOW, { vary: .3 }))]) { m.castShadow = leaf === near[0] && m.material !== paint('#6a3a3c'); if (leaf === deep[0]) m.layers.set(FAR); } }
   seed = 99;
   await rest();
   { const lumps = [], one = new THREE.SphereGeometry(1, 14, 9); // 눈 무더기는 한 덩어리로 묶어 한 번에 그린다
-    for (let i = 0; i < 190; i++) {
-      const x = between(-16, 16), z = between(-10, 11), r = between(.08, .3), ry = rnd() * 3;
+    for (let i = 0; i < 300; i++) {
+      const x = between(-21, 21), z = between(-13, 14), r = between(.08, .3), ry = rnd() * 3;
       if (riverDist(x, z) > .75 && !CABINS.some(([cx, cz]) => hypot(x - cx, z - cz) < 2.2)) lumps.push(one.clone().scale(r * 1.4, r * .7, r).rotateY(ry).translate(x, ground(x, z) + r * .1, z));
     }
     add(scene, mergeGeometries(lumps), paint(SNOW)).layers.set(FAR); }
@@ -463,10 +471,10 @@ export async function make(renderer, canvas, still, opt = {}) {
   // 루돌프와 사슴들. 강가를 피해 눈밭으로만 다닌다. 새끼는 어미를 따라다닌다
   const herd = [], roam = d => (x, z, gap) => riverDist(x, z) > .35 && abs(x) < FIELD.x && abs(z) < FIELD.z && !block.some(([bx, bz, r]) => hypot(x - bx, z - bz) < r + gap)
     && ![...wishes, ...herd].some(w => { if (w === d()) return false; const l = hypot(x - w.x, z - w.z); return l < (w.size ? .95 : .55) && l < hypot(d().x - w.x, d().z - w.z); }); // 놓인 불빛도 밟지 않는다
-  for (const [i, o] of [{ at: [-.4, -2.3, .9], red: true, horn: 1 }, { at: [-3.1, .9, 1.7], size: .9 }, { at: [-4.2, 1.3, 2.4], size: .62, lead: 1 }, { at: [6.6, 5.2, -1.2], size: 1.06, horn: 1, coat: '#b97c5c' }, { at: [8.8, 5.7, -2], size: .92, coat: '#d6a077' }, { at: [8.2, 6.6, -2.4], size: .6, lead: 4, coat: '#dba982' }].entries()) {
+  for (const [i, o] of [{ at: wider([-.4, -2.3, .9]), red: true, horn: 1 }, { at: wider([-3.1, .9, 1.7]), size: .9 }, { at: wider([-4.2, 1.3, 2.4]), size: .62, lead: 1 }, { at: wider([6.6, 5.2, -1.2]), size: 1.06, horn: 1, coat: '#b97c5c' }, { at: wider([8.8, 5.7, -2]), size: .92, coat: '#d6a077' }, { at: wider([8.2, 6.6, -2.4]), size: .6, lead: 4, coat: '#dba982' }].entries()) {
     await rest(); const d = makeDeer({ add, paint, scene, glow, tag: i + 2, own: DEER[i], height: surface, free: roam(() => d), ...o, lead: o.lead && herd[o.lead] }); herd.push(d);
   }
-  for (const o of [{ kind: 'rabbit', fur: '#a9785f', at: [6, 5.6, -2] }, { kind: 'rabbit', fur: '#e0bd9a', at: [6.9, 4.4, -1.2], scale: .9 }, { kind: 'rabbit', fur: '#8d82ad', at: [-7.6, 3.6, 1], scale: 1.05 }, { kind: 'fox', fur: '#dc7a3e', at: [-.6, -6.3, .4], scale: 1.1 }]) {
+  for (const o of [{ kind: 'rabbit', fur: '#a9785f', at: wider([6, 5.6, -2]) }, { kind: 'rabbit', fur: '#e0bd9a', at: wider([6.9, 4.4, -1.2]), scale: .9 }, { kind: 'rabbit', fur: '#8d82ad', at: wider([-7.6, 3.6, 1]), scale: 1.05 }, { kind: 'fox', fur: '#dc7a3e', at: wider([-.6, -6.3, .4]), scale: 1.1 }]) {
     await rest(); const i = herd.length, d = makeCritter({ add, paint, scene, tag: i + 2, own: DEER[i], height: surface, free: roam(() => d), ...o }); herd.push(d);
   }
   const deer = herd[0];
@@ -628,7 +636,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     for (let i = 0; i < 12; i++) { // 멀고 가까움에 따라 크기가 달라지므로 몇 번 맞춘다
       const p = ([y, zz]) => { const [v, d] = at(y - .4, zz - z); return v / d * 66 / size; }, a = p(top), b = p(low); size *= (a - b) / (up - down); size = max(16, min(40, size)); z -= ((p(top) + p(low)) / 2 - (up + down) / 2) * size / 2 / n;
     }
-    const x = mix(FIR[0], me.x, .5); return { x, z: z + 1.4, size: max(size, (max(abs(me.x - x), abs(FIR[0] - x) + 1.6) + 1) * 2 / camera.aspect) };
+    const x = mix(FIR[0], me.x, .5); return { x, z: z + 1.4, size: max(size, (max(abs(me.x - x), abs(FIR[0] - x) + 1.6) + 1.9 + .45 * max(0, abs(FIR[0] - x) - 6)) * 2 / camera.aspect) };
   };
   let intro = still() ? 0 : 1, seek = null, photo = null, hurry = false, shut = false; // 처음에는 트리 전체를 보여 주고 천천히 사람에게 다가간다
   let target, tall = 18, shift = null, wide = false, pitch = .66, follow = .1, level = 0, W = 0, HH = 0;
@@ -674,7 +682,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     ...block.filter(([x, z]) => hypot(x - me.x, z - me.z) < 9).map(([x, z]) => ({ x, z, y: ground(x, z) + 1, big: 9 }))]);
 
   /* ---------- 걷기와 미끄러지기 ---------- */
-  const me = { x: START[0], z: START[1], y: ground(...START), vx: 0, vz: 0, a: PI, yaw: 0, ph: 0, spin: 0, spinV: 0, spinT: 0, give: 0, path: [], ice: 0, drop: false, run: false, runK: 0, fall: 0, wasIce: false, glide: false, careK: 0, best: 99, stuck: 0, tries: 0 };
+  const me = { x: START[0], z: START[1], y: ground(...START), vx: 0, vz: 0, a: PI, yaw: 0, ph: 0, spin: 0, spinV: 0, spinT: 0, give: 0, path: [], ice: 0, drop: false, run: false, runK: 0, fall: 0, wasIce: false, glide: false, careK: 0, best: 99, stuck: 0, tries: 0, cap: 0, ax: 0, az: 0, turn: 0 };
   let time = 2, fresh = true, moving = 1, stir = true, dropNext = false, dropped = null;
   const wishes = [], slots = Array.from({ length: SLOTS }, () => ({ w: null, k: 0 }));
   const put = (id, kind, x, z, born) => { // 트리 가지와 선물 뒤에 숨지 않게 앞으로 옮겨 놓는다
@@ -742,11 +750,12 @@ export async function make(renderer, canvas, still, opt = {}) {
     let wx = 0, wz = 0;
     if (me.path.length && !me.spinV && !me.give && !me.fall) {
       const [tx, tz] = me.path[0], dx = tx - me.x, dz = tz - me.z, dist = hypot(dx, dz), last = me.path.length === 1, speed = hypot(me.vx, me.vz);
-      if (dist < (last ? (onIce ? .4 : .12) : onIce && straight([me.x, me.z], me.path[1]) ? .8 : .3) && (!last || !onIce || speed < .4)) { me.path.shift(); me.best = 99; me.stuck = 0; if (last) arrive(); }
-      else { const cap = onIce ? (me.glide ? max(MOVE.top, speed) : MOVE.careful) : me.run ? MOVE.run : MOVE.walk, v = last ? min(cap, onIce ? .15 + dist * .5 : .2 + dist * 1.8) : cap; wx = dx / dist * v; wz = dz / dist * v; }
+      if (dist < (last ? (onIce ? .4 : .12) : straight([me.x, me.z], me.path[1]) ? max(onIce ? .8 : .3, speed * .34) : .3) && (!last || !onIce || speed < .4)) { me.path.shift(); me.best = 99; me.stuck = 0; if (last) arrive(); }
+      else { const cap = onIce ? (me.glide ? max(MOVE.top, speed) : MOVE.careful) : me.cap += ((me.run ? MOVE.run : MOVE.walk) - me.cap) * min(1, dt * 3.2), v = last ? min(cap, onIce ? .15 + dist * .5 : .16 + dist * 1.55) : cap; wx = dx / dist * v; wz = dz / dist * v; }
       // 미끄러지다 무언가에 걸리면 길을 다시 찾고, 그래도 안 되면 그 자리를 도착한 곳으로 삼는다
       if (me.path.length) { const left = hypot(me.path[0][0] - me.x, me.path[0][1] - me.z); if (left < me.best - .05) { me.best = left; me.stuck = 0; } else if ((me.stuck += dt) > 1.2) { me.stuck = 0; me.best = 99; if (++me.tries > 6) { me.path = []; arrive(); } else me.path = route(...me.path.at(-1)); } }
     } else me.stuck = 0;
+    if (!me.path.length || onIce) me.cap = min(MOVE.run, hypot(me.vx, me.vz)); // 걷기와 달리기는 지금 빠르기에서부터 이어진다
     me.glide = onIce && (me.run || hypot(me.vx, me.vz) > MOVE.glide || me.fall > 0);
     if (onIce && !me.fall && !me.spinV && !me.give) { // 빠를수록, 급하게 꺾을수록 넘어지기 쉽다. 달려서 얼음에 들어서면 자주 넘어지고, 조심조심 걸어도 아주 가끔 미끄러진다
       const sp = hypot(me.vx, me.vz), turn = sp > 1.2 && (wx || wz) ? (wx * me.vx + wz * me.vz) / (hypot(wx, wz) * sp) < 0 : false;
@@ -758,7 +767,10 @@ export async function make(renderer, canvas, still, opt = {}) {
       const ax = wx - me.vx, az = wz - me.vz, l = hypot(ax, az), k = me.path.length && !me.spinV && !me.fall ? min(l, MOVE.push * dt) : 0;
       if (l > 1e-4) { me.vx += ax / l * k; me.vz += az / l * k; }
       const f = exp(-dt * (me.fall ? .9 : MOVE.slip)); me.vx *= f; me.vz *= f;
-    } else { const k = 1 - exp(-dt * (me.fall ? 3 : 7)); me.vx += (wx - me.vx) * k; me.vz += (wz - me.vz) * k; }
+    } else { // 눈 위: 힘이 서서히 실리고 서서히 빠져, 떠나고 멈추고 꺾을 때 툭 끊기지 않는다
+      const k = me.fall ? 3 : 5, e = min(1, dt * 15); me.ax += ((wx - me.vx) * k - me.ax) * e; me.az += ((wz - me.vz) * k - me.az) * e; me.vx += me.ax * dt; me.vz += me.az * dt;
+    }
+    if (onIce) me.ax = me.az = 0;
     me.wasIce = onIce;
     if (me.fall) { me.fall += dt; if (me.fall > MOVE.fall) me.fall = 0; }
     if (me.spinV) {
@@ -770,11 +782,11 @@ export async function make(renderer, canvas, still, opt = {}) {
     const speed = hypot(me.vx, me.vz);
     // 몸은 가는 쪽을 본다. 얼음 위에서는 천천히 돌아선다
     const was = me.a;
-    if (speed > .08 && !me.spinV && !me.fall) me.a += wrap(atan2(me.vx, me.vz) - me.a) * min(1, dt * (onIce ? 1.6 : 8));
+    { const want = speed > .08 && !me.spinV && !me.fall ? wrap(atan2(me.vx, me.vz) - me.a) * (onIce ? 1.7 : 6.5) : 0; me.turn += (want - me.turn) * min(1, dt * 14); me.a += me.turn * dt; }
     me.yaw += ((wrap(me.a - was) / max(dt, 1e-4)) - me.yaw) * min(1, dt * 4);
     me.x += me.vx * dt; me.z += me.vz * dt;
     { let [x, z] = keepIn(me.x, me.z); for (const d of herd) { const bx = x - d.x, bz = z - d.z, l = hypot(bx, bz), R = .2 + .42 * d.size; if (l < R && l > .01) { x = d.x + bx / l * R; z = d.z + bz / l * R; } } /* 사슴은 비켜 간다 */ { const nx = x - me.x, nz = z - me.z, l = hypot(nx, nz); if (l > 1e-6) { const into = min(0, (me.vx * nx + me.vz * nz) / l); me.vx -= into * nx / l; me.vz -= into * nz / l; } } /* 부딪힌 쪽으로 가던 힘만 없앤다 */ me.x = x; me.z = z; }
-    me.y = surface(me.x, me.z);
+    me.y += (surface(me.x, me.z) - me.y) * min(1, dt * 14); // 강가의 턱도 부드럽게 오르내린다
     // 걸음: 눈 위에서만 발을 옮긴다
     me.runK += ((me.ice < .5 && !me.fall ? smooth(2.7, 4.2, speed) : 0) - me.runK) * min(1, dt * 4);
     const walking = (1 - me.ice) * min(1, speed / .5) * (me.fall ? 0 : 1);
@@ -837,7 +849,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.head.rotation.x = .04 + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail; person.head.rotation.y = gaze.yaw * (1 - .2 * gaze.calm) * (1 - sit);
   }
   function draw(dt) {
-    specksOn.draw(time, cen.x); GLIM.value.forEach((v, i) => { v.set(...GLIM0[i]); i > 1 ? lit(v, i > 3 ? 0 : .8) : shaded(v); }); dim(); air(scene.background, '#b48bb4', '#c98078', '#10143a'); air(scene.fog.color, '#a585bd', '#b67684', '#141a48'); iu.moon.value.copy(MOON.value); iu.rch.value = reach.value;
+    specksOn.draw(time, cen.x); GLIM.value.forEach((v, i) => { v.set(...GLIM0[i]); i > 1 ? lit(v, i > 3 ? 0 : .8) : shaded(v); }); dim(); air(scene.background, '#4c4288', '#5e3f74', '#0c0f30'); air(scene.fog.color, '#453d86', '#563a72', '#10153e'); iu.moon.value.copy(MOON.value); iu.rch.value = reach.value;
     setPose();
     const dark = evening.n, R = person.root, speed = hypot(me.vx, me.vz);
     const curve = new THREE.CatmullRomCurve3(scarf);
@@ -899,7 +911,7 @@ export async function make(renderer, canvas, still, opt = {}) {
 
   let ripple = false; const mirror = ice.onBeforeRender;
   resize();
-  goTo(3.9, 5, false); me.path.push([1.7, 1.6]); // 첫 장면: 눈밭을 걸어 내려와 언 강 위를 조심조심 걷는다
+  goTo(5.1, 6.5, false); me.path.push([2.7, 2.3]); // 첫 장면: 눈밭을 걸어 내려와 언 강 위를 조심조심 걷는다
 
   /* ---------- 입력과 반복 ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();

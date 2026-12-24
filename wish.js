@@ -165,7 +165,7 @@ function tapped(e) {
 function watch() {
   if (!placing?.at) return;
   const world = view?.world?.(); if (!world) return;
-  const put = world.take(), late = performance.now() - placing.at > 25000; // 걸어가 불빛을 둘 때까지 기다린다
+  const put = world.take(), late = performance.now() - placing.at > 34000; // 걸어가 불빛을 둘 때까지 기다린다
   if (!put && !late) return;
   const [x, z] = put ? [put.x, put.z] : [Math.max(-world.field.x, Math.min(world.field.x, placing.tapped[0])), Math.max(-world.field.z, Math.min(world.field.z, placing.tapped[1]))];
   const w = { path: path.id, text: placing.text, kind: placing.kind, x: +x.toFixed(3), z: +z.toFixed(3), at: Date.now() };
