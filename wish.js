@@ -74,10 +74,10 @@ function place() {
   const cam = world.camera, W = innerWidth, H = innerHeight;
   for (const w of world.wishes) {
     const el = els.get(w.id); if (!el) continue;
-    v3.set(w.x, w.y + .24, w.z).project(cam);
+    v3.set(w.x, w.y + .24 + w.up, w.z).project(cam);
     const off = v3.z > 1 || Math.abs(v3.x) > 1.05 || Math.abs(v3.y) > 1.05; el.hidden = off; if (off) continue;
-    const s = Math.max(1, Math.min(2.4, 33 / cam.position.distanceTo(v3.set(w.x, w.y, w.z)) * H / (2 * 33 * Math.tan(cam.fov * Math.PI / 360)) * .62 / 44)); // 당겨 보면 누를 자리도 커진다
-    v3.set(w.x, w.y + .24, w.z).project(cam);
+    const s = Math.max(1, Math.min(2.4, 33 / cam.position.distanceTo(v3.set(w.x, w.y + w.up, w.z)) * H / (2 * 33 * Math.tan(cam.fov * Math.PI / 360)) * .62 / 44)); // 당겨 보면 누를 자리도 커진다
+    v3.set(w.x, w.y + .24 + w.up, w.z).project(cam);
     el.style.transform = `translate(${((v3.x + 1) / 2 * W).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) scale(${s.toFixed(2)})`;
   }
 }

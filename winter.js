@@ -458,6 +458,12 @@ export async function make(renderer, canvas, still, opt = {}) {
     vertexShader: 'varying vec2 q;varying float k;void main(){q=uv;k=instanceMatrix[1].y;vec4 v=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);v.xy+=position.xy*instanceMatrix[0].x;v.z+=.2;gl_Position=projectionMatrix*v;}',
     fragmentShader: 'uniform sampler2D map;varying vec2 q;varying float k;void main(){vec4 c=texture2D(map,q);gl_FragColor=vec4(c.rgb*c.a*k,0.);}' }), WISHES);
   aura.frustumCulled = false; aura.renderOrder = 3; aura.count = 0; scene.add(aura);
+  // 공중에 뜬 등불 바로 아래 눈밭에 고이는 빛
+  const pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { map: { value: glowTex } },
+    vertexShader: 'varying vec2 q;varying float k;void main(){q=uv;k=length(instanceMatrix[1].xyz);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position.x,0.,position.z,1.);}',
+    fragmentShader: 'uniform sampler2D map;varying vec2 q;varying float k;void main(){vec4 c=texture2D(map,q);gl_FragColor=vec4(c.rgb*c.a*k,0.);}' }), WISHES);
+  pool.frustumCulled = false; pool.renderOrder = 2; pool.count = 0; pool.layers.set(FAR); scene.add(pool); // 얼음에는 비치지 않는다
   // 발밑의 옅은 그늘. 사람이 얼음에서 떠 보이지 않게 한다
   const under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
     uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -678,17 +684,19 @@ export async function make(renderer, canvas, still, opt = {}) {
   ] }); let beatOf = 0, out_ = false;
   const dim = dimmer(scene);
   // 가까이 있는 나무와 전나무, 두고 온 불빛을 둘러본다
-  const gaze = makeGaze(() => [{ x: FIR[0], z: FIR[1], y: 5.5, big: 12 }, ...wishes.map(w => ({ x: w.x, z: w.z, y: w.y + .2 })), ...herd.map(d => ({ x: d.x, z: d.z, y: d.y + 1.1 * d.size, big: 7 })),
+  const gaze = makeGaze(() => [{ x: FIR[0], z: FIR[1], y: 5.5, big: 12 }, ...wishes.map(w => ({ x: w.x, z: w.z, y: w.y + .2 + w.up })), ...herd.map(d => ({ x: d.x, z: d.z, y: d.y + 1.1 * d.size, big: 7 })),
     ...block.filter(([x, z]) => hypot(x - me.x, z - me.z) < 9).map(([x, z]) => ({ x, z, y: ground(x, z) + 1, big: 9 }))]);
 
   /* ---------- 걷기와 미끄러지기 ---------- */
   const me = { x: START[0], z: START[1], y: ground(...START), vx: 0, vz: 0, a: PI, yaw: 0, ph: 0, spin: 0, spinV: 0, spinT: 0, give: 0, path: [], ice: 0, drop: false, run: false, runK: 0, fall: 0, wasIce: false, glide: false, careK: 0, skid: 0, skidK: 0, foot: 0, next: 1, hurry: 0, hurryK: 0, dash: 0, doom: false, nerve: 1, best: 99, stuck: 0, tries: 0, cap: 0, ax: 0, az: 0, turn: 0 };
   let time = 2, fresh = true, moving = 1, stir = true, dropNext = false, dropped = null;
-  const wishes = [], slots = Array.from({ length: SLOTS }, () => ({ w: null, k: 0 }));
+  const SKY = new V3(0, 1, 0), wishes = [], slots = Array.from({ length: SLOTS }, () => ({ w: null, k: 0 }));
   const put = (id, kind, x, z, born) => { // 트리 가지와 선물 뒤에 숨지 않게 앞으로 옮겨 놓는다
     const tx = x - FIR[0], tz = z - FIR[1], far = hypot(tx, tz); if (far < 3.8 && far > .01) { x = FIR[0] + tx / far * 3.8; z = FIR[1] + tz / far * 3.8; }
     for (const [sx, sz, w, from, to] of screen) { const back = sz - z, off = x - sx; if (back > from && back < to && abs(off) < w) x = sx + (off < 0 ? -w : w); }
-    [x, z] = keepIn(x, z, .15); const w = { id, kind, x, z, y: surface(x, z), turn: (x * 7.3 + z * 3.1) % .9, born, mark: -9, lit: born < 0 }; wishes.push(w); stir = true; return w; };
+    [x, z] = keepIn(x, z, .15); const w = { id, kind, x, z, y: surface(x, z), turn: (x * 7.3 + z * 3.1) % .9, born, mark: -9, lit: born < 0, up: 0 };
+    if (kind !== 'gift') { const n = abs(sin(x * 12.9 + z * 78.2) * 437.5) % 1, e = .3; w.tall = 1.5 + .45 * n; w.beat = n * 6.283; w.lean = new THREE.Quaternion().setFromUnitVectors(SKY, new V3(surface(x - e, z) - surface(x + e, z), 2 * e, surface(x, z - e) - surface(x, z + e)).normalize()); } // 등불은 저마다 다른 높이에 뜬다
+    wishes.push(w); stir = true; return w; };
   // 저장된 소원과 장면의 물건을 맞춘다. 방금 내려놓은 것은 아직 이름이 없다가 여기서 제 소원을 만난다
   const show = list => {
     for (let i = wishes.length - 1; i >= 0; i--) if (wishes[i].id != null && !list.some(w => w.id === wishes[i].id)) wishes.splice(i, 1);
@@ -883,17 +891,21 @@ export async function make(renderer, canvas, still, opt = {}) {
 
     const R0 = min(1, speed / .6); under.visible = !me.fall; under.position.set(me.x, me.y + .012, me.z); under.rotation.y = me.a + me.spin; under.scale.set(.62, 1, .5 + .3 * R0); under.material.uniforms.k.value = (.3 + .3 * me.ice) * (1 - .4 * dark);
     // 두고 간 소원: 막 내려놓은 것은 불티와 함께 자라나고, 고른 것은 잠깐 밝아진다
-    const count = { lamp: 0, gift: 0 }; let wave = 0;
+    const count = { lamp: 0, gift: 0 }; let wave = 0; const calm = still();
     wishes.forEach((w, i) => {
       if (!w.lit) { w.lit = true; stir = true; specksOn.toss(w.kind === 'gift' ? 14 : 26, [w.x, w.y + .3, w.z], [0, 1.05, 0], { color: ['#ff9a3c', '#ffd27a'], shape: 'glow', size: [.1, .17], light: 2, life: [.9, 2], fall: -.12, wide: .95, spot: .05 }); }
-      const age = time - w.born, g = age > 1.6 ? 1 : smooth(0, .55, age) * (1 + .16 * sin(min(1, age / 1.6) * PI)), h = time - w.mark, m = h < 3.2 ? sin(h / 3.2 * PI) * (.75 + .25 * cos(h * 7)) : 0; if (age < 1.7) stir = true;
+      const age = time - w.born, g = age > 1.6 ? 1 : smooth(0, .55, age) * (1 + .16 * sin(min(1, age / 1.6) * PI)), h = time - w.mark, m = h < 3.2 ? sin(h / 3.2 * PI) * (.75 + .25 * cos(h * 7)) : 0; if (age < 4.4) stir = true;
+      // 등불은 켜진 뒤 천천히 떠올라, 머문 자리에서 조금씩 오르내리며 흔들린다
+      let sway = 0, tip = 0; if (w.tall) { const rise = calm ? 1 : smooth(.5, 4.2, age); w.up = rise * (w.tall + (calm ? 0 : .07 * sin(time * .9 + w.beat))); if (!calm) { sway = rise * .05 * sin(time * .55 + w.beat * 2); tip = rise * .06 * sin(time * .8 + w.beat * 3); } }
       // 불이 켜지는 순간 확 밝아지고, 빛의 고리가 둘레의 눈과 얼음으로 번졌다가 잦아든다. 선물 상자는 조금 여리게
       const soft = w.kind === 'gift' ? .55 : 1, burst = age >= 0 && age < 3 ? soft * smooth(.12, .5, age) * smooth(2.8, .6, age) : 0;
       if (burst > wave) { wave = burst; const q = min(1, max(0, age - .12) / 2.4); WAVE.value.set(w.x, w.y + .3, w.z, 5.2 * (1 - (1 - q) ** 2.2)); WAVEK.value = 1.15 * burst; }
       w.glow = g * (1 + 1.1 * burst) * (1 + .9 * m) * (1 + .06 * sin(time * 2.7 + w.z * 3));
-      things[w.kind].set(count[w.kind]++, M.compose(tmp.set(w.x, w.y - .012, w.z), Q.setFromEuler(E.set(0, w.turn, 0)), size1.setScalar(1.18 * g + .001)));
-      const s = (w.kind === 'gift' ? .52 : .62) * (1 + .75 * dark) * min(w.glow, 2); M.makeScale(s, 1, 1).setPosition(w.x, w.y + .25, w.z); M.elements[5] = (w.kind === 'gift' ? .6 : .8) + .5 * m; aura.setMatrixAt(i, M);
+      things[w.kind].set(count[w.kind]++, M.compose(tmp.set(w.x + sway, w.y - .012 + w.up, w.z), Q.setFromEuler(E.set(tip, w.turn, -tip * .7)), size1.setScalar(1.18 * g + .001)));
+      const s = (w.kind === 'gift' ? .52 : .62) * (1 + .75 * dark) * min(w.glow, 2); M.makeScale(s, 1, 1).setPosition(w.x + sway, w.y + .25 + w.up, w.z); M.elements[5] = (w.kind === 'gift' ? .6 : .8) + .5 * m; aura.setMatrixAt(i, M);
+      if (w.tall) pool.setMatrixAt(count.lamp - 1, M.compose(tmp.set(w.x, w.y + .02, w.z), w.lean, size1.set(1.15, max(1e-3, .34 * (.45 + .75 * dark) * min(w.glow, 1.8) * min(1, w.up)), 1.15)));
     });
+    pool.count = count.lamp; pool.visible = count.lamp > 0; pool.instanceMatrix.needsUpdate = true;
     if (!wave) WAVEK.value = 0; iu.wk.value = WAVEK.value;
     for (const k in things) things[k].done(count[k]); aura.count = wishes.length; aura.visible = wishes.length > 0; aura.instanceMatrix.needsUpdate = true;
     for (const d of herd) { d.root.visible = hypot(d.x - cen.x, d.z - cen.z) < 9 + tall / view.zoom * (.6 + .5 * camera.aspect) || photo || intro > 0; d.draw(time, dark); }
@@ -902,7 +914,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     slots.forEach((s, i) => {
       if (s.w && !near.includes(s.w)) { s.k = max(0, s.k - f); if (!s.k) s.w = null; } else if (s.w) s.k = min(1, s.k + f);
       if (!s.w && wait.length) { s.w = wait.shift(); s.k = s.w.born < 0 && !fresh && dt ? 0 : 1; }
-      const v = lamps.value[i + 1]; if (s.w) v.set(s.w.x, s.w.y + .3, s.w.z, max(1e-4, (s.w.kind === 'gift' ? .3 : .4) * (1 + .9 * dark) * s.k * s.w.glow)); else v.set(0, -9, 0, 1e-4);
+      const v = lamps.value[i + 1]; if (s.w) v.set(s.w.x, s.w.y + .3 + s.w.up * .5, s.w.z, max(1e-4, (s.w.kind === 'gift' ? .3 : .4) * (1 + .9 * dark) * s.k * s.w.glow)); else v.set(0, -9, 0, 1e-4);
     });
     flakes.forEach((f, i) => { const y = ((f[1] - time * f[4] * .7) % 11 + 11) % 11; flakeMesh.setMatrixAt(i, M.makeScale(f[3], f[3], f[3]).setPosition(cen.x + f[0] + sin(time * .5 + f[5]) * .4, me.y + y, cen.z + f[2] + sin(time * .37 + f[5] * 2) * .3)); });
     flakeMesh.instanceMatrix.needsUpdate = true;
