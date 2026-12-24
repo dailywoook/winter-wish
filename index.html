@@ -94,9 +94,9 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .note{font-size:13px;color:var(--soft);margin:6px 2px 14px}
 #shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 /* 소원 쓰는 창: 크래프트지 편지지에 검은 글씨 */
-#write{--ink:#17120d;--soft:#33291d;--kraft:#cda878}
+#write{--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
 #write>div{position:relative;color:var(--ink);padding:26px 26px calc(24px + env(safe-area-inset-bottom,0px));border-radius:8px 8px 0 0;background-color:var(--kraft);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -10px 34px rgba(20,10,30,.35),inset 0 1px 0 rgba(255,240,214,.55);
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .07 1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .3' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 6 0 0 0 -4.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)' opacity='.62'/%3E%3Crect width='320' height='320' filter='url(%23g)' opacity='.38'/%3E%3C/svg%3E")}
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .07 1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .3' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 6 0 0 0 -4.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)' opacity='.42'/%3E%3Crect width='320' height='320' filter='url(%23g)' opacity='.34'/%3E%3C/svg%3E")}
 #write h2{padding-right:66px;margin-top:2px}
 #write .sub{padding-right:66px;margin-bottom:12px;color:var(--soft)}
 #stamp{position:absolute;right:24px;top:22px;width:52px;height:62px;transform:rotate(4deg)}
@@ -105,7 +105,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #write textarea:focus{outline:0;background:linear-gradient(transparent 32px,rgba(23,18,13,.85) 32px 33px,transparent 33px) 0 0/100% 34px}
 #write .count{color:var(--soft);margin:6px 2px 14px}
 #write .kinds label{border:1px solid rgba(23,18,13,.38);border-radius:8px}
-#write .kinds label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:rgba(255,240,212,.34);font-weight:700}
+#write .kinds label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:rgba(255,250,238,.55);font-weight:700}
 #write .kinds label:has(:focus-visible),#write button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #write .plain,#write .go{border-radius:8px}
 #write .plain{background:none;border:1.5px solid var(--ink);color:var(--ink)}
@@ -119,29 +119,29 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .named{--under:86px}
 @media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
 </style>
-<!-- 파일을 고치면 아래의 v=7를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=8를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=7",
-"./carol.js":"./carol.js?v=7",
-"./coat.js":"./coat.js?v=7",
-"./config.js":"./config.js?v=7",
-"./deer.js":"./deer.js?v=7",
-"./evening.js":"./evening.js?v=7",
-"./gaze.js":"./gaze.js?v=7",
-"./main.js":"./main.js?v=7",
-"./orbit.js":"./orbit.js?v=7",
-"./pace.js":"./pace.js?v=7",
-"./paint.js":"./paint.js?v=7",
-"./particles.js":"./particles.js?v=7",
-"./person.js":"./person.js?v=7",
-"./props.js":"./props.js?v=7",
-"./sound.js":"./sound.js?v=7",
-"./store.js":"./store.js?v=7",
-"./village.js":"./village.js?v=7",
-"./winter.js":"./winter.js?v=7"}}</script>
+"./animals.js":"./animals.js?v=8",
+"./carol.js":"./carol.js?v=8",
+"./coat.js":"./coat.js?v=8",
+"./config.js":"./config.js?v=8",
+"./deer.js":"./deer.js?v=8",
+"./evening.js":"./evening.js?v=8",
+"./gaze.js":"./gaze.js?v=8",
+"./main.js":"./main.js?v=8",
+"./orbit.js":"./orbit.js?v=8",
+"./pace.js":"./pace.js?v=8",
+"./paint.js":"./paint.js?v=8",
+"./particles.js":"./particles.js?v=8",
+"./person.js":"./person.js?v=8",
+"./props.js":"./props.js?v=8",
+"./sound.js":"./sound.js?v=8",
+"./store.js":"./store.js?v=8",
+"./village.js":"./village.js?v=8",
+"./winter.js":"./winter.js?v=8"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=7">
-<link rel="modulepreload" href="./winter.js?v=7">
+<link rel="modulepreload" href="./main.js?v=8">
+<link rel="modulepreload" href="./winter.js?v=8">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -168,7 +168,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 </nav>
 
 <section id="write" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="writeH">
-  <svg id="stamp" viewBox="0 0 52 62" aria-hidden="true"><rect x="2" y="2" width="48" height="58" fill="#f7ecd8" stroke="#cda878" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="0 6.625"/><rect x="7.5" y="7.5" width="37" height="47" fill="none" stroke="#17120d" stroke-opacity=".55" stroke-width=".8"/><use id="stampIcon" href="#lampShape" x="12" y="13" width="28" height="35"/></svg>
+  <svg id="stamp" viewBox="0 0 52 62" aria-hidden="true"><rect x="2" y="2" width="48" height="58" fill="#fffaf0" stroke="#e8d2ad" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="0 6.625"/><rect x="7.5" y="7.5" width="37" height="47" fill="none" stroke="#17120d" stroke-opacity=".55" stroke-width=".8"/><use id="stampIcon" href="#lampShape" x="12" y="13" width="28" height="35"/></svg>
   <h2 id="writeH">소원 하나 두고 가기</h2>
   <p class="sub" id="writeSub">이름 없이 남아요. 짧게 한 줄이면 충분해요.</p>
   <textarea id="wishText" maxlength="40" placeholder="내년엔 둘이서 바다 보러 가기" aria-label="소원"></textarea>
@@ -226,6 +226,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=7" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=8" onerror="lift()"></script>
 </body>
 </html>
