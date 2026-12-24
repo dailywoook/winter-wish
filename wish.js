@@ -138,25 +138,39 @@ function go(hash) {
 addEventListener('hashchange', () => go(location.hash.slice(1)));
 
 /* ---------- 소원 쓰기와 두기 ---------- */
-const text = $('wishText'), pick = $('pick');
-const onText = () => { $('wishCount').textContent = text.value.length + ' / 40'; $('wishCount').classList.toggle('near', text.value.length >= 30); pick.disabled = !clean(text.value); };
+const text = $('wishText');
+const onText = () => { $('wishCount').textContent = text.value.length + ' / 40'; $('wishCount').classList.toggle('near', text.value.length >= 30); };
 text.addEventListener('input', onText);
 // 자판이 올라오면 남은 화면의 가운데로 편지지를 옮긴다(아이폰은 자판이 떠도 화면 높이를 줄이지 않는다)
 const eye = window.visualViewport;
 const fit = () => { if (!eye || eye.scale > 1.01) return; const s = $('write').style; s.setProperty('--top', eye.offsetTop + 'px'); s.setProperty('--tall', eye.height + 'px'); };
 eye?.addEventListener('resize', fit); eye?.addEventListener('scroll', fit);
-$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요. 짧게 한 줄이면 충분해요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
+$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; $('writeSub').textContent += ' 다 쓰고 완료나 엔터를 누르면 자리를 고르고, 편지지 바깥을 누르면 닫혀요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
 $('askGo').addEventListener('click', () => $('leave').click());
 
-// 우표에는 고른 모양이 찍힌다
-document.querySelectorAll('[name=kind]').forEach(i => i.addEventListener('change', () => $('stampIcon').setAttribute('href', i.value === 'gift' ? '#giftShape' : '#lampShape')));
-
 let placing = null; // {text, kind, tapped:[x,z], at}
-pick.addEventListener('click', () => {
-  const t = clean(text.value); if (!t) return;
-  view?.world?.()?.take(); placing = { text: t, kind: document.querySelector('[name=kind]:checked').value };
-  closeAll(); $('hint').classList.add('show'); $('bar').style.visibility = 'hidden';
+// 편지지에는 단추가 없다. 다 쓰고 엔터를 누르거나 자판을 내리면 자리 고르기로 넘어간다
+function seal() {
+  const t = clean(text.value); if (!t || !$('write').classList.contains('show')) return;
+  view?.world?.()?.take(); placing = { text: t, kind: Math.random() < .5 ? 'lamp' : 'gift' };
+  closeAll(); text.blur(); $('hint').classList.add('show'); $('bar').style.visibility = 'hidden';
+}
+// 한글은 마지막 글자를 조합하는 중에 엔터를 누른다. 글자가 다 들어온 뒤에 넘어간다. 일본어처럼 엔터로 변환을 확정하는 자판은 그대로 둔다
+const hangul = s => /[ㄱ-ㆎ가-힣]$/.test(s ?? '');
+let sealing = false, touched = 0, lastKey = '';
+text.addEventListener('keydown', e => {
+  lastKey = e.key; if (e.key !== 'Enter') return;
+  if (!e.isComposing && e.keyCode !== 229) { e.preventDefault(); seal(); }
+  else if (hangul(text.value.slice(0, text.selectionEnd))) { if (e.isComposing) sealing = true; else setTimeout(seal); }
 });
+text.addEventListener('compositionend', () => { if (sealing) setTimeout(seal); sealing = false; });
+// 휴대폰 자판은 엔터를 글쇠 대신 줄바꿈으로 알릴 때가 있다
+text.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); setTimeout(seal); } });
+// 아이폰 자판 위의 완료는 자판만 내린다. 화면을 누르거나 탭 글쇠, 다른 앱으로 옮긴 때가 아니면 다 쓴 것으로 본다
+addEventListener('pointerdown', () => { touched = performance.now(); lastKey = ''; }, true);
+text.addEventListener('blur', () => { if (performance.now() - touched > 600 && lastKey !== 'Tab' && document.visibilityState === 'visible' && document.hasFocus()) seal(); });
+// 편지지 어디를 눌러도 다시 쓸 수 있다
+$('write').firstElementChild.addEventListener('click', e => { if (e.target !== text) text.focus({ preventScroll: true }); });
 function stopPlacing() { if (placing) view?.world?.()?.cancel(); placing = null; $('hint').classList.remove('show'); $('bar').style.visibility = ''; }
 $('unhint').addEventListener('click', stopPlacing);
 
