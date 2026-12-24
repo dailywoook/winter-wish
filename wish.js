@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as db from './store.js';
 
 const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
-const PLAZA = 'everyone', SHOWN = 40;
+const PLAZA = 'everyone', SHOWN = 40, LONG = 40; // LONG: 소원 글자 수. db/schema.sql의 두 곳과 함께 바꾼다
 const $ = id => document.getElementById(id);
 const canvas = $('view'), layer = $('lamps');
 
@@ -20,7 +20,7 @@ const ago = at => {
 };
 // 저장소가 돌려준 까닭을 사람 말로
 const WHY = { slow_down: '조금 천천히 두고 가 주세요. 잠시 뒤에 다시 해 주세요', refused: '링크나 전화번호, 거친 말은 둘 수 없어요', no_path: '이 길을 찾을 수 없어요', bad_text: '글을 다시 확인해 주세요' };
-const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, LONG);
 let toastT = 0;
 const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
 const KIND = { lamp: '등불', gift: '선물 상자' };
@@ -138,18 +138,18 @@ function go(hash) {
 addEventListener('hashchange', () => go(location.hash.slice(1)));
 
 /* ---------- 소원 쓰기와 두기 ---------- */
-const text = $('wishText');
-const onText = () => { $('wishCount').textContent = text.value.length + ' / 40'; $('wishCount').classList.toggle('near', text.value.length >= 30); };
+const text = $('wishText'); text.maxLength = LONG;
+const onText = () => { $('wishCount').textContent = text.value.length + ' / ' + LONG; $('wishCount').classList.toggle('near', text.value.length >= LONG - 10); $('send').setAttribute('aria-disabled', !clean(text.value)); };
 text.addEventListener('input', onText);
 // 자판이 올라오면 남은 화면의 가운데로 편지지를 옮긴다(아이폰은 자판이 떠도 화면 높이를 줄이지 않는다)
 const eye = window.visualViewport;
 const fit = () => { if (!eye || eye.scale > 1.01) return; const s = $('write').style; s.setProperty('--top', eye.offsetTop + 'px'); s.setProperty('--tall', eye.height + 'px'); };
 eye?.addEventListener('resize', fit); eye?.addEventListener('scroll', fit);
-$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; $('writeSub').textContent += ' 다 쓰고 완료나 엔터를 누르면 자리를 고르고, 편지지 바깥을 누르면 닫혀요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
+$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; $('writeSub').textContent += ' 남기기를 누르면 자리를 고르고, 편지지 바깥을 누르면 닫혀요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
 $('askGo').addEventListener('click', () => $('leave').click());
 
 let placing = null; // {text, kind, tapped:[x,z], at}
-// 편지지에는 단추가 없다. 다 쓰고 엔터를 누르거나 자판을 내리면 자리 고르기로 넘어간다
+// 다 쓰고 남기기나 엔터를 누르거나 자판을 내리면 자리 고르기로 넘어간다
 function seal() {
   const t = clean(text.value); if (!t || !$('write').classList.contains('show')) return;
   view?.world?.()?.take(); placing = { text: t, kind: Math.random() < .5 ? 'lamp' : 'gift' };
@@ -175,8 +175,10 @@ text.addEventListener('blur', () => { if (performance.now() - touched > 600 && l
   const four = [side(70, .21), side(56, .24), side(70, .19), side(56, .22)];
   const shape = k => 'polygon(' + four.map((s, i) => s.slice(1).map(([at, deep, rim]) => { const d = (deep + rim * k).toFixed(2) + 'px', far = `calc(100% - ${d})`, p = at.toFixed(2) + '%', q = (100 - at).toFixed(2) + '%'; return [`${p} ${d}`, `${far} ${p}`, `${q} ${far}`, `${d} ${q}`][i]; }).join()).join() + ')';
   $('paper').style.setProperty('--torn', shape(0)); $('paper').style.setProperty('--face', shape(1)); }
+$('send').addEventListener('mousedown', e => e.preventDefault()); // 누르는 동안 자판이 내려가 단추가 움직이지 않게 한다
+$('send').addEventListener('click', () => clean(text.value) ? seal() : text.focus({ preventScroll: true }));
 // 편지지 어디를 눌러도 다시 쓸 수 있다
-$('write').firstElementChild.addEventListener('click', e => { if (e.target !== text) text.focus({ preventScroll: true }); });
+$('write').firstElementChild.addEventListener('click', e => { if (e.target !== text && e.target !== $('send')) text.focus({ preventScroll: true }); });
 function stopPlacing() { if (placing) view?.world?.()?.cancel(); placing = null; $('hint').classList.remove('show'); $('bar').style.visibility = ''; }
 $('unhint').addEventListener('click', stopPlacing);
 

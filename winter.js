@@ -20,7 +20,7 @@ const V3 = THREE.Vector3;
 
 /* ---------- 조절값 ---------- */
 const FIELD = { x: 15.6, z: 10.2 };   // 걸어 다닐 수 있는 들판의 반너비, 반길이
-const MOVE = { walk: 2.2, run: 5.4, far: 5, top: 3.1, push: 2, slip: .22, fall: 3.4, careful: 1.05, glide: 1.8, skid: 1.35 }; // 걷기와 달리기 빠르기, 이만큼 멀면 달린다, 얼음 위 최고 속도, 발로 미는 힘, 얼음의 마찰, 넘어졌다 일어나는 시간, 얼음 위 조심조심 걷는 빠르기, 이보다 빠르면 미끄러진다, 미끄덩했다가 균형을 잡는 시간
+const MOVE = { walk: 2.2, run: 5.4, far: 5, top: 3.1, push: 2, slip: .22, fall: 3.4, careful: 1.05, glide: 1.8, skid: 1.35, rush: 2.7 }; // 걷기와 달리기 빠르기, 이만큼 멀면 달린다, 얼음 위 최고 속도, 발로 미는 힘, 얼음의 마찰, 넘어졌다 일어나는 시간, 얼음 위 조심조심 걷는 빠르기, 이보다 빠르면 미끄러진다, 미끄덩했다가 균형을 잡는 시간, 재촉받아 얼음 위를 종종거리는 빠르기
 const HIPS = .7577, mix = (a, b, k) => a + (b - a) * k; // 엉덩이 높이(사람과 같은 값)
 const START = [5.7, 9.2], FIR = [-6, -4.7], TREE = 1.7, SNOWMAN = [-8.7, 3.3]; // 사람은 앞쪽 눈밭에서, 큰 트리는 강 건너 들판의 왼쪽 가운데에
 const MAX_LIGHTS = 9; // 눈을 비추는 불빛의 수
@@ -682,7 +682,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     ...block.filter(([x, z]) => hypot(x - me.x, z - me.z) < 9).map(([x, z]) => ({ x, z, y: ground(x, z) + 1, big: 9 }))]);
 
   /* ---------- 걷기와 미끄러지기 ---------- */
-  const me = { x: START[0], z: START[1], y: ground(...START), vx: 0, vz: 0, a: PI, yaw: 0, ph: 0, spin: 0, spinV: 0, spinT: 0, give: 0, path: [], ice: 0, drop: false, run: false, runK: 0, fall: 0, wasIce: false, glide: false, careK: 0, skid: 0, skidK: 0, foot: 0, next: 1, best: 99, stuck: 0, tries: 0, cap: 0, ax: 0, az: 0, turn: 0 };
+  const me = { x: START[0], z: START[1], y: ground(...START), vx: 0, vz: 0, a: PI, yaw: 0, ph: 0, spin: 0, spinV: 0, spinT: 0, give: 0, path: [], ice: 0, drop: false, run: false, runK: 0, fall: 0, wasIce: false, glide: false, careK: 0, skid: 0, skidK: 0, foot: 0, next: 1, hurry: 0, hurryK: 0, dash: 0, doom: false, nerve: 1, best: 99, stuck: 0, tries: 0, cap: 0, ax: 0, az: 0, turn: 0 };
   let time = 2, fresh = true, moving = 1, stir = true, dropNext = false, dropped = null;
   const wishes = [], slots = Array.from({ length: SLOTS }, () => ({ w: null, k: 0 }));
   const put = (id, kind, x, z, born) => { // 트리 가지와 선물 뒤에 숨지 않게 앞으로 옮겨 놓는다
@@ -751,12 +751,13 @@ export async function make(renderer, canvas, still, opt = {}) {
     if (me.path.length && !me.spinV && !me.give && !me.fall) {
       const [tx, tz] = me.path[0], dx = tx - me.x, dz = tz - me.z, dist = hypot(dx, dz), last = me.path.length === 1, speed = hypot(me.vx, me.vz);
       if (dist < (last ? (onIce ? .4 : .12) : straight([me.x, me.z], me.path[1]) ? max(onIce ? .8 : .3, speed * .34) : .3) && (!last || !onIce || speed < .4)) { me.path.shift(); me.best = 99; me.stuck = 0; if (last) arrive(); }
-      else { const cap = onIce ? (me.glide ? max(MOVE.top, speed) : MOVE.careful) : me.cap += ((me.run ? MOVE.run : MOVE.walk) - me.cap) * min(1, dt * 3.2), v = last ? min(cap, onIce ? .15 + dist * .5 : .16 + dist * 1.55) : cap; wx = dx / dist * v; wz = dz / dist * v; }
+      else { const cap = onIce ? (me.glide ? max(MOVE.top, speed) : me.hurry ? MOVE.rush : MOVE.careful) : me.cap += ((me.run ? MOVE.run : MOVE.walk) - me.cap) * min(1, dt * 3.2), v = last ? min(cap, onIce ? .15 + dist * .5 : .16 + dist * 1.55) : cap; wx = dx / dist * v; wz = dz / dist * v; }
       // 미끄러지다 무언가에 걸리면 길을 다시 찾고, 그래도 안 되면 그 자리를 도착한 곳으로 삼는다
       if (me.path.length) { const left = hypot(me.path[0][0] - me.x, me.path[0][1] - me.z); if (left < me.best - .05) { me.best = left; me.stuck = 0; } else if ((me.stuck += dt) > 1.2) { me.stuck = 0; me.best = 99; if (++me.tries > 6) { me.path = []; arrive(); } else me.path = route(...me.path.at(-1)); } }
     } else me.stuck = 0;
     if (!me.path.length || onIce) me.cap = min(MOVE.run, hypot(me.vx, me.vz)); // 걷기와 달리기는 지금 빠르기에서부터 이어진다
-    me.glide = onIce && (me.run || hypot(me.vx, me.vz) > MOVE.glide || me.fall > 0);
+    me.hurry = me.fall ? 0 : max(0, me.hurry - dt); me.hurryK += ((onIce && me.hurry ? 1 : 0) - me.hurryK) * min(1, dt * 6);
+    me.glide = onIce && (!me.hurry || me.fall > 0) && (me.run || hypot(me.vx, me.vz) > MOVE.glide || me.fall > 0);
     if (onIce && !me.fall && !me.spinV && !me.give) { // 빠를수록, 급하게 꺾을수록 넘어지기 쉽다. 달려서 얼음에 들어서면 자주 넘어진다
       const sp = hypot(me.vx, me.vz), turn = sp > 1.2 && (wx || wz) ? (wx * me.vx + wz * me.vz) / (hypot(wx, wz) * sp) < 0 : false;
       const risk = (!me.wasIce && sp > 4 ? 40 : 0) + max(0, sp - 2.4) * .1 + (turn ? .7 : 0);
@@ -766,15 +767,19 @@ export async function make(renderer, canvas, still, opt = {}) {
     if (onIce && !me.wasIce) me.next = .8 + Math.random() * .9;
     if (me.skid) {
       const was = me.skid; me.skid += dt; if (me.skid > MOVE.skid) me.skid = 0;
-      else if (was < .42 && me.skid >= .42 && onIce && !me.spinV && !me.fall && Math.random() < 1 / 8) { me.fall = 1e-4; me.glide = true; spray(12, me.x, me.z, me.vx * .5, me.vz * .5); }
+      else if (was < .42 && me.skid >= .42 && onIce && !me.spinV && !me.fall && (me.doom || Math.random() < 1 / 8)) { me.fall = 1e-4; me.glide = true; me.doom = false; spray(12, me.x, me.z, me.vx * .5, me.vz * .5); }
       const push = 1 + .5 * smooth(.3, 0, me.skid) - .75 * smooth(.3, .6, me.skid) * smooth(1.25, .85, me.skid); if (me.skid && !me.glide) { wx *= push; wz *= push; } // 확 나갔다가 멈칫하고 다시 걷는다
-    } else if (onIce && !me.fall && !me.spinV && !me.give && me.path.length) {
+    } else if (onIce && !me.fall && !me.spinV && !me.give && me.path.length && !me.hurry) {
       const sp = hypot(me.vx, me.vz), end = me.path.at(-1), n = floor(me.ph / PI); me.next -= sp * dt;
       if (me.next < 0 && sp > .55 && hypot(end[0] - me.x, end[1] - me.z) > 1.4 && (me.glide || n !== beatOf)) { // 걸을 때는 발이 닿는 순간에
         me.skid = 1e-4; me.next = 2.8 + Math.random() * 2.4; me.foot = n % 2 ? 1 : 0; if (!me.glide) { me.vx *= 1.4; me.vz *= 1.4; }
         const f = me.foot ? 1 : -1; spray(9, me.x + sin(me.a) * .3 + cos(me.a) * .09 * f, me.z + cos(me.a) * .3 - sin(me.a) * .09 * f, me.vx * .9, me.vz * .9);
       }
     }
+    // 화면을 연달아 누르면 얼음 위에서도 서두른다. 1초쯤 종종거리다가 발이 밀려 반드시 넘어진다
+    me.dash = onIce && me.hurry && !me.fall && hypot(me.vx, me.vz) > 1.3 ? me.dash + dt : 0;
+    if (me.dash > me.nerve && !me.skid && !me.spinV && !me.give) { me.skid = 1e-4; me.doom = true; me.dash = 0; me.nerve = .8 + Math.random() * .8; me.foot = floor(me.ph / PI) % 2 ? 1 : 0; spray(10, me.x, me.z, me.vx * .8, me.vz * .8); }
+    if (!me.skid) me.doom = false;
     me.skidK = smooth(0, .15, me.skid) * smooth(.84, .42, me.skid);
     if (onIce && !me.glide) { const k = 1 - exp(-dt * 2.6); me.vx += (wx - me.vx) * k; me.vz += (wz - me.vz) * k; } // 조심조심: 짧은 걸음으로 천천히
     else if (onIce) { // 얼음 위: 발로 살짝살짝 밀어 방향만 잡고, 나머지는 미끄러진다
@@ -805,7 +810,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     me.runK += ((me.ice < .5 && !me.fall ? smooth(2.7, 4.2, speed) : 0) - me.runK) * min(1, dt * 4);
     const walking = (1 - me.ice) * min(1, speed / .5) * (me.fall ? 0 : 1);
     me.careK += ((me.ice > .5 && !me.glide && speed > .06 ? 1 : 0) - me.careK) * min(1, dt * 5);
-    me.ph += dt * PI * 2 * speed * (me.fall ? 0 : me.ice < .5 ? 1 / (1.4 + 1.2 * me.runK) : me.careK / .62) * (1 - me.skidK);
+    me.ph += dt * PI * 2 * speed * (me.fall ? 0 : me.ice < .5 ? 1 / (1.4 + 1.2 * me.runK) : me.careK / (.62 + .5 * me.hurryK)) * (1 - me.skidK);
     me.give = max(0, me.give - dt);
     { gaze.step(dt, time, me, speed < .08 && !me.spinV && !me.give && !me.fall && !me.skid, min(1, speed / MOVE.walk));
       const n = floor(me.ph / PI), a = me.a + me.spin;
@@ -846,21 +851,21 @@ export async function make(renderer, canvas, still, opt = {}) {
     const wob = k * (1 - sit) * (sin(time * 3.1) * .55 + sin(time * 5.3) * .3) * min(1, .25 + speed / 1.6 + .5 * me.careK);
     const bob = run * go * (.035 * abs(cos(me.ph)) - .045) + me.careK * (.012 * abs(cos(me.ph)) - .05); // 달릴 때는 몸이 위아래로 튀고, 얼음 위에서는 무릎을 더 굽힌다
     // 미끄덩: 뒤로 젖혀졌다가 앞으로 쏠리고, 두 팔을 번갈아 돌리며 버틴다
-    const u = me.skid, slide = me.skidK * (1 - sit), S = me.foot ? 1 : -1, calm = 1 - sit, back = smooth(0, .18, u) * smooth(.7, .36, u) * calm, fore = smooth(.56, .84, u) * smooth(1.28, .92, u) * calm, arms = smooth(0, .12, u) * smooth(MOVE.skid, .9, u) * calm, tilt = arms * sin(u * 8.5) * S;
+    const u = me.skid, slide = me.skidK * (1 - sit), S = me.foot ? 1 : -1, calm = 1 - sit, back = smooth(0, .18, u) * smooth(.7, .36, u) * calm, fore = smooth(.56, .84, u) * smooth(1.28, .92, u) * calm, arms = smooth(0, .12, u) * smooth(MOVE.skid, .9, u) * calm, tilt = arms * sin(u * 8.5) * S, hy = me.hurryK * me.careK * (1 - me.skidK) * calm;
     person.slide.k = slide; person.slide.at[me.foot] = [.44, .035 + .09 * smooth(0, .2, u) * smooth(.62, .3, u), -.42, .1 * S]; person.slide.at[1 - me.foot] = [-.15, 0, .3, -.08 * S];
     R.position.set(me.x, me.y, me.z);
     R.rotation.set((.06 + .14 * run) * go * min(1, speed / 1.5) - .04 * k * min(1, speed) * (1 - sit) - .35 * flail - .1 * back + .05 * fore, me.a + me.spin, max(-.25, min(.25, -.08 * me.yaw * min(1, speed))) + .05 * wob + .12 * flail * sin(down * 9) + .13 * tilt);
-    person.pelvis(-.06 * k * (1 - sit) - .015 * go + bob + b * .004 - (HIPS - .14) * sit - .085 * slide - .03 * fore, .1 * sit - .05 * slide, .05 * go + .08 * run * go + .1 * k * (1 - sit) + .06 * c - b * .008 - .5 * sit + .75 * rise - .38 * back + .27 * fore, gaze.yaw * .2 * gaze.calm - .3 * S * slide, .018 * gaze.sway + .03 * wob + .1 * tilt);
+    person.pelvis(-.06 * k * (1 - sit) - .015 * go + bob + b * .004 - (HIPS - .14) * sit - .085 * slide - .03 * fore, .1 * sit - .05 * slide, .05 * go + .08 * run * go + .1 * k * (1 - sit) + .06 * c - b * .008 - .5 * sit + .75 * rise - .38 * back + .27 * fore + .1 * hy, gaze.yaw * .2 * gaze.calm - .3 * S * slide, .018 * gaze.sway + .03 * wob + .1 * tilt);
     person.body.scale.set(1 + .012 * b, 1 + .009 * b, 1 + .026 * b);
     if (sit > .02 || rise > .02) { // 다리는 앞으로 뻗었다가, 일어설 때 몸 밑으로 당긴다
       const fwd = .52 * sit * (1 - .6 * rise); person.foot(0, mix(.12, fwd - .03, max(sit, rise)), 0, -.35 * sit, -.12 * sit); person.foot(1, mix(-.12, fwd + .06, max(sit, rise)), 0, -.35 * sit, .12 * sit);
     } else if (k < .5) person.gait(me.ph, 1.4 + 1.2 * run, .15 + .85 * run, go / max(.5, 1 - k));
-    else if (me.careK > .05 && !me.spinV) person.gait(me.ph, .62, 0, me.careK); // 얼음 위 조심 걸음: 보폭은 짧고 발은 낮게
+    else if (me.careK > .05 && !me.spinV) person.gait(me.ph, .62 + .5 * me.hurryK, .3 * me.hurryK, me.careK); // 얼음 위 조심 걸음: 보폭은 짧고 발은 낮게
     else { const t = me.spinV ? 0 : .25 + .75 * min(1, speed / .9); person.foot(0, .13 * t, 0, 0, -.09); person.foot(1, -.13 * t, 0, 0, .09); }
     const swing = .38 + .55 * run, up = flail * (1 - sit);
-    person.arm[0].rotation.set(swing * sw - 2 * up + .85 * sit - 1.1 * rise - arms * (1.25 + 1.05 * sin(u * 12.5)), 0, -.09 - .7 * k * (1 - sit) - .75 * spinK - .022 * b + .12 * wob - .5 * up - .25 * sit - .75 * arms);
+    person.arm[0].rotation.set(swing * sw - 2 * up + .85 * sit - 1.1 * rise - arms * (1.25 + 1.05 * sin(u * 12.5)) + .7 * hy * sin(me.ph), 0, -.09 - .7 * k * (1 - sit) - .75 * spinK - .022 * b + .12 * wob - .5 * up - .25 * sit - .75 * arms);
     person.elbow[0].rotation.x = -.25 - .2 * abs(sw) - .25 * k * (1 - sit) - .9 * run * go + .2 * sit + .3 * arms;
-    person.arm[1].rotation.set(-.04 - .12 * sw - .38 * c - 1.4 * up + .7 * sit - .6 * rise - arms * (.95 - .8 * sin(u * 12.5)), 0, .13 + .35 * k * (1 - sit) + .6 * spinK + .022 * b - .08 * wob + .45 * up + .3 * sit + .8 * arms);
+    person.arm[1].rotation.set(-.04 - .12 * sw - .38 * c - 1.4 * up + .7 * sit - .6 * rise - arms * (.95 - .8 * sin(u * 12.5)) - .35 * hy * sin(me.ph), 0, .13 + .35 * k * (1 - sit) + .6 * spinK + .022 * b - .08 * wob + .45 * up + .3 * sit + .8 * arms);
     person.elbow[1].rotation.x = -.96 + .4 * c + .45 * spinK + .5 * up + .3 * sit + .6 * arms;
     person.hang(.12 * sw + .1 * min(1, speed / 2) + sin(time * 2) * .05 + .4 * flail * sin(down * 11) + .45 * arms * sin(u * 11), -.22 * spinK + .1 * wob + .25 * tilt);
     person.head.rotation.x = .04 + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .2 * gaze.calm) * (1 - sit);
@@ -933,9 +938,11 @@ export async function make(renderer, canvas, still, opt = {}) {
   /* ---------- 입력과 반복 ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const settle = () => { for (let i = 0; i < 1200 && (me.path.length || me.spinV || me.give || me.fall || me.skid); i++) { time += .0167; step(.0167); } time += 2; fresh = true; draw(.03); };
-  const tap = e => {
+  const taps = [], tap = e => {
     const b = canvas.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2);
     const p = groundAt(e.clientX - b.left, e.clientY - b.top, b); if (!p) return;
+    // 2초 남짓 사이에 세 번 넘게 누르면 재촉으로 여긴다. 넘어져 있는 동안 누른 것은 세지 않는다
+    if (me.fall) taps.length = 0; else { taps.push(time); while (taps[0] < time - 2.2) taps.shift(); if (taps.length > 2) me.hurry = 2; }
     home(); goTo(...p); if (still()) settle();
   };
   const groundAt = (sx, sy, b = canvas.getBoundingClientRect()) => {
