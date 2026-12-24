@@ -92,6 +92,20 @@ function showCard(w) {
 const hideCard = () => $('card').classList.remove('show');
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#card,.lamp')) hideCard(); }, true);
 
+/* ---------- 첫 화면 ---------- */
+// 장면, 소원, 글꼴이 모두 준비되면 가림막을 서서히 걷는다. 첫 카메라 움직임도 그때 시작한다
+let listed; const firstList = new Promise(r => { listed = r; });
+const upTo = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
+async function unveil(world) {
+  if (world) {
+    world.shut = true;
+    await Promise.all([upTo(firstList, 2500), upTo(document.fonts.ready, 1500), upTo(frames(12), 3000)]); // 처음 몇 장은 느리게 그려지니 가린 채로 넘긴다
+    world.shut = false;
+  }
+  self.lift?.();
+}
+
 /* ---------- 불러오기 ---------- */
 let unsub = null, fresh = []; // fresh: 방금 둔 소원. 그 전에 읽기 시작한 목록이 늦게 와도 사라지지 않게 한다
 function listen() {
@@ -100,9 +114,10 @@ function listen() {
     fresh = fresh.filter(w => performance.now() - w.since < 15000);
     const here = [...local(), ...fresh].filter(w => w.path === path.id);
     wishes = [...list, ...here.filter(h => !list.some(w => w.id === h.id))].sort((a, b) => a.at - b.at);
-    draw();
+    draw(); listed();
   };
   if (!db.ready) { mix([]); return; }
+  $('tally').textContent = '불빛을 불러오는 중';
   const tidy = list => list.map(w => ({ id: w.id, path: path.id, text: clean(w.text), kind: w.kind === 'gift' ? 'gift' : 'lamp', x: +w.x, z: +w.z, at: +w.at || 0 })).filter(w => isFinite(w.x) && isFinite(w.z));
   let had = false;
   unsub = db.watch(path.id, r => {
@@ -268,7 +283,7 @@ $('saveShot').addEventListener('click', async () => {
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
       onFrame: (dt, w, name) => sound?.frame(dt, w.ear, name),
-      onReady: e => { if (e) { canvas.remove(); return; } canvas.classList.add('on'); arrange(); place(); },
+      onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
     if (!sound) btn.remove(); else {
@@ -305,7 +320,7 @@ $('saveShot').addEventListener('click', async () => {
     canvas.addEventListener('keydown', e => view.key(e));
     const loop = () => { requestAnimationFrame(loop); place(); watch(); };
     requestAnimationFrame(loop);
-  } catch (e) { console.error(e); canvas.remove(); } // WebGL이 안 되면 정지 그림 위에 불빛 목록만 쓴다
+  } catch (e) { console.error(e); canvas.remove(); unveil(); } // WebGL이 안 되면 정지 그림 위에 불빛 목록만 쓴다
 })();
 
 /* ---------- 저장소 ---------- */

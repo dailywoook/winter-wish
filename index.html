@@ -19,8 +19,14 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;word-break:keep-all;background:#6f5a86;color:var(--ink);font:16px/1.5 "Gowun Batang",ui-serif,serif;-webkit-text-size-adjust:100%}
 body{background:linear-gradient(#b48bb4,#a585bd 45%,#e9e1f1 46%,#d6cbe6)} /* 장면이 뜨기 전: 저녁 하늘과 눈밭 */
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .8s}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
+#veil{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 46%,#4a3767,#2a2040 75%);transition:opacity 2s cubic-bezier(.4,0,.3,1)}
+#veil.off{opacity:0;pointer-events:none}
+#veil svg{width:52px;height:64px;filter:drop-shadow(0 0 18px rgba(255,156,80,.75));opacity:0;animation:wake .8s 1s ease-out forwards,breathe 2.8s 1.8s ease-in-out infinite}
+#veil.off svg{animation:none;opacity:0}
+@keyframes wake{to{opacity:.9}}
+@keyframes breathe{0%,to{opacity:.9}50%{opacity:.5}}
 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .glass{background:var(--plum);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #card,#toast,#hint,#ask{background:var(--thick)}
@@ -89,7 +95,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 18px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#veil svg{opacity:.9}}
 @media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.kinds{margin-bottom:10px}.kinds label{padding:4px 12px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
 @media(max-width:360px){#leave{padding:0 16px;font-size:16px}#bar{gap:6px}}
 </style>
@@ -172,6 +178,12 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
   </defs>
 </svg>
 
-<script type="module" src="./wish.js"></script>
+<div id="veil" role="status" aria-label="겨울 길을 불러오는 중"><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#lampShape"/></svg></div>
+<script>
+// 가림막을 걷는다. 파일을 못 읽었거나 너무 오래 걸리면 준비된 만큼이라도 보여 준다
+function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
+setTimeout(lift,45000);
+</script>
+<script type="module" src="./wish.js?v=2" onerror="lift()"></script>
 </body>
 </html>

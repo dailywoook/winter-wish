@@ -630,7 +630,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     }
     const x = mix(FIR[0], me.x, .5); return { x, z: z + 1.4, size: max(size, (max(abs(me.x - x), abs(FIR[0] - x) + 1.6) + 1) * 2 / camera.aspect) };
   };
-  let intro = still() ? 0 : 1, seek = null, photo = null, hurry = false; // 처음에는 트리 전체를 보여 주고 천천히 사람에게 다가간다
+  let intro = still() ? 0 : 1, seek = null, photo = null, hurry = false, shut = false; // 처음에는 트리 전체를 보여 주고 천천히 사람에게 다가간다
   let target, tall = 18, shift = null, wide = false, pitch = .66, follow = .1, level = 0, W = 0, HH = 0;
   // 노치, 상단 표시줄, 홈 표시줄이 가리는 크기: 위, 오른쪽, 아래, 왼쪽(px)
   const covered = () => { const c = getComputedStyle(document.documentElement); return [c.scrollPaddingTop, c.scrollPaddingRight, c.scrollPaddingBottom, c.scrollPaddingLeft].map(v => parseFloat(v) || 0); };
@@ -792,7 +792,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     // 목도리: 첫 마디를 목에 두른 부분 안쪽에 묶어 두고, 나머지는 끌려오며 코트 겉면을 따라 흐른다
     for (const d of herd) d.step(dt, time, me, print);
     for (const h of homes) if (hypot(h.x - cen.x, h.z - cen.z) < 13 && Math.random() < dt * 2.2) specksOn.toss(1, h.smoke.toArray(), [.22, .5, .05], { color: ['#d9cdf0', '#efe6fa'], shape: 'mist', size: [.26, .42], life: [3, 4.6], fall: -.04, wide: .12, spot: .06 }); // 굴뚝 연기
-    intro = max(0, intro - dt / (hurry ? 1.6 : 8));
+    if (!shut) intro = max(0, intro - dt / (hurry ? 1.6 : 8)); // 가림막이 걷힐 때부터 다가간다
     setPose(); person.body.updateWorldMatrix(true, false); toBody.copy(person.body.matrixWorld).invert();
     person.body.localToWorld(scarf[0].copy(KNOT));
     for (let i = 1; i < SCARF; i++) {
@@ -960,5 +960,6 @@ export async function make(renderer, canvas, still, opt = {}) {
     // 세로 1080×1920으로 한 장 그려 옮겨 담게 하고, 바로 원래 화면으로 돌아온다
     photo(copy) { photo = true; try { resize(); draw(0); copy(canvas); } finally { photo = null; resize(); draw(0); } },
     height: surface, field: FIELD, set drop(v) { dropNext = v; }, // 다음 탭에서 내려놓을 것('lamp', 'gift', 없으면 false)
+    set shut(v) { shut = v; },
     stale: () => covered().join() !== hidden.join(), set out(t) { out = t; } };
 }
