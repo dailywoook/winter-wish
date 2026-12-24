@@ -10,7 +10,7 @@ import { makeDeer } from './deer.js';
 import { makeCritter } from './animals.js';
 import { leafage, unseen } from './props.js';
 import { CABINS, PROPS, WIDE, makeVillage, spread as wider } from './village.js';
-import { MOON, air, dimmer, evening, lit, reach, shaded } from './evening.js';
+import { EDGE, GLIM, MOON, dimmer, evening, reach } from './evening.js';
 import { makeGaze } from './gaze.js';
 import { among, makeParticles } from './particles.js';
 import { facing, makeRig } from './orbit.js';
@@ -70,18 +70,18 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 uniform sampler2D fbt;
 float fb(vec2 p){return texture2D(fbt,p/32.).r;}`;
 const LAMPS = MAX_LIGHTS + 3; // 등불 하나, 두고 간 불빛, 사라지는 중인 하나
-const LAMP = `uniform vec4 lp[${LAMPS}];uniform float rch;
-vec3 lamp(vec3 p){vec3 o=vec3(0.);for(int i=0;i<${LAMPS};i++){if(lp[i].w<=0.)break;vec3 d=(lp[i].xyz-p)*vec3(1.,1.25,1.);float q=dot(d,d);
+const LAMP = `uniform vec4 lp[${LAMPS}];uniform float rch,wk;uniform vec4 wv;
+vec3 lamp(vec3 p){vec3 o=vec3(0.);if(wk>0.){float d=length((p-wv.xyz)*vec3(1.,.6,1.))+.16*sin(p.x*2.3+p.z*1.3)+.1*sin(p.z*4.1-p.x*1.7);o+=wk*vec3(1.5,.7,.24)*(smoothstep(1.25,0.,abs(d-wv.w))*.3+smoothstep(wv.w,0.,d)*.36);} // 막 켜진 소원에서 번져 나가는 빛
+ for(int i=0;i<${LAMPS};i++){if(lp[i].w<=0.)break;vec3 d=(lp[i].xyz-p)*vec3(1.,1.25,1.);float q=dot(d,d);
  o+=lp[i].w*vec3(1.5,.62,.17)/(.22+q*2.2)*smoothstep(rch,.2,q);}return o;}`;
 // 지도의 끝으로 갈수록 짙은 남보라에 잠긴다. 등불을 들고 가면 그 둘레는 다시 밝다
-const RIM = `
-vec3 rim(vec2 p){vec2 q=(p+vec2(0.,2.6))/vec2(19.5,15.5);float e=smoothstep(.8,1.42,length(q)+(fb(p*.35)-.47)*.22);return mix(vec3(1.),vec3(.17,.17,.36),e);}`;
+const WAVE = { value: new THREE.Vector4(0, -9, 0, 0) }, WAVEK = { value: 0 };
+const RIM = `uniform vec3 edge;
+vec3 rim(vec2 p){vec2 q=(p+vec2(0.,2.6))/vec2(19.5,15.5);float e=smoothstep(.8,1.42,length(q)+(fb(p*.35)-.47)*.22);return mix(vec3(1.),edge,e);}`;
 const lamps = { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -9, 0, 0)) };
 
 const FULL_QUAD = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 // 붓 자국 무늬. 사물 표면에 붙어 있다
-// 겨울의 빛: 그늘 아래와 위, 볕 둘, 테두리 빛
-const GLIM0 = [[.10, .085, .27], [.20, .225, .60], [.86, .47, .50], [1.12, .77, .68], [.42, .36, .75]], GLIM = { value: GLIM0.map(v => new V3(...v)) };
 const BK = { value: 1.3 * BRUSH.look }, DABS = { value: null }, OWN = { value: new THREE.Matrix4() }, DEER = Array.from({ length: 10 }, () => ({ value: new THREE.Matrix4() })); // 사슴마다 붓 자국을 몸에 묶어 둔다
 const DAB = `uniform float bk;uniform sampler2D dabs;
 vec4 dab(vec2 p,float an){float x=cos(an),y=sin(an);return texture2D(dabs,vec2(p.x*x+p.y*y,p.y*x-p.x*y)/16.);}
@@ -107,7 +107,7 @@ function paint(color, { glow = 0, freq = 1.3, vary = .6, own = false } = {}) {
   if (cache[key]) return cache[key];
   const m = new THREE.MeshLambertMaterial({ color, emissive: glow });
   m.onBeforeCompile = s => {
-    s.uniforms.lp = lamps; s.uniforms.rch = reach; s.uniforms.wm = GLIM; s.uniforms.bk = BK; s.uniforms.dabs = DABS; s.uniforms.own = own === true || !own ? OWN : DEER[own - 2]; s.uniforms.fbt = FBT; s.uniforms.fq = { value: freq }; s.uniforms.vy = { value: vary };
+    s.uniforms.lp = lamps; s.uniforms.wv = WAVE; s.uniforms.wk = WAVEK; s.uniforms.edge = EDGE; s.uniforms.rch = reach; s.uniforms.wm = GLIM; s.uniforms.bk = BK; s.uniforms.dabs = DABS; s.uniforms.own = own === true || !own ? OWN : DEER[own - 2]; s.uniforms.fbt = FBT; s.uniforms.fq = { value: freq }; s.uniforms.vy = { value: vary };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying vec3 vWN;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
@@ -429,13 +429,13 @@ export async function make(renderer, canvas, still, opt = {}) {
     textureWidth: 256, textureHeight: 256, clipBias: .002,
     shader: {
       name: 'ice',
-      uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, t: { value: 0 }, lp: { value: null }, rp: { value: new V3(0, 0, -9) }, bk: { value: 0 }, dabs: { value: null }, fbt: { value: null }, rch: { value: 3.4 }, moon: { value: new V3(1, 1, 1) } },
+      uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, t: { value: 0 }, lp: { value: null }, rp: { value: new V3(0, 0, -9) }, bk: { value: 0 }, dabs: { value: null }, fbt: { value: null }, rch: { value: 3.4 }, moon: { value: null }, edge: { value: null }, wv: { value: null }, wk: { value: 0 } },
       vertexShader: 'uniform mat4 textureMatrix;varying vec4 u;varying vec3 w;void main(){u=textureMatrix*vec4(position,1.);w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: ICE_FRAG,
     },
   });
   ice.rotation.x = -PI / 2; ice.material.side = THREE.DoubleSide; ice.frustumCulled = false; scene.add(ice);
-  const iu = ice.material.uniforms; iu.lp.value = lamps.value; iu.bk.value = BK.value; iu.dabs.value = DABS.value; iu.fbt.value = FBT.value;
+  const iu = ice.material.uniforms; iu.lp.value = lamps.value; iu.bk.value = BK.value; iu.dabs.value = DABS.value; iu.fbt.value = FBT.value; iu.moon.value = MOON.value; iu.edge.value = EDGE.value; iu.wv.value = WAVE.value;
   const shade = new THREE.Mesh(riverStrip(.25), new THREE.ShadowMaterial({ color: '#15124a', opacity: .42, depthWrite: false, fog: false }));
   shade.rotation.x = -PI / 2; shade.position.y = .005; shade.receiveShadow = true; shade.frustumCulled = false; scene.add(shade);
 
@@ -871,7 +871,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.head.rotation.x = .04 + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .2 * gaze.calm) * (1 - sit);
   }
   function draw(dt) {
-    specksOn.draw(time, cen.x); GLIM.value.forEach((v, i) => { v.set(...GLIM0[i]); i > 1 ? lit(v, i > 3 ? 0 : .8) : shaded(v); }); dim(); air(scene.background, '#4c4288', '#5e3f74', '#0c0f30'); air(scene.fog.color, '#453d86', '#563a72', '#10153e'); iu.moon.value.copy(MOON.value); iu.rch.value = reach.value;
+    specksOn.draw(time, cen.x); dim(); scene.background.copy(evening.sky); scene.fog.color.copy(evening.fog); iu.rch.value = reach.value;
     setPose();
     const dark = evening.n, R = person.root, speed = hypot(me.vx, me.vz);
     const curve = new THREE.CatmullRomCurve3(scarf);
@@ -883,14 +883,18 @@ export async function make(renderer, canvas, still, opt = {}) {
 
     const R0 = min(1, speed / .6); under.visible = !me.fall; under.position.set(me.x, me.y + .012, me.z); under.rotation.y = me.a + me.spin; under.scale.set(.62, 1, .5 + .3 * R0); under.material.uniforms.k.value = (.3 + .3 * me.ice) * (1 - .4 * dark);
     // 두고 간 소원: 막 내려놓은 것은 불티와 함께 자라나고, 고른 것은 잠깐 밝아진다
-    const count = { lamp: 0, gift: 0 };
+    const count = { lamp: 0, gift: 0 }; let wave = 0;
     wishes.forEach((w, i) => {
-      if (!w.lit) { w.lit = true; stir = true; specksOn.toss(16, [w.x, w.y + .3, w.z], [0, .85, 0], { color: ['#ff9a3c', '#ffd27a'], shape: 'glow', size: [.1, .17], light: 2, life: [.9, 2], fall: -.12, wide: .95, spot: .05 }); }
-      const age = time - w.born, g = age > 1.6 ? 1 : smooth(0, .7, age) * (1 + .16 * sin(min(1, age / 1.6) * PI)), h = time - w.mark, m = h < 3.2 ? sin(h / 3.2 * PI) * (.75 + .25 * cos(h * 7)) : 0; if (age < 1.7) stir = true;
-      w.glow = g * (1 + .9 * m) * (1 + .06 * sin(time * 2.7 + w.z * 3));
+      if (!w.lit) { w.lit = true; stir = true; specksOn.toss(w.kind === 'gift' ? 14 : 26, [w.x, w.y + .3, w.z], [0, 1.05, 0], { color: ['#ff9a3c', '#ffd27a'], shape: 'glow', size: [.1, .17], light: 2, life: [.9, 2], fall: -.12, wide: .95, spot: .05 }); }
+      const age = time - w.born, g = age > 1.6 ? 1 : smooth(0, .55, age) * (1 + .16 * sin(min(1, age / 1.6) * PI)), h = time - w.mark, m = h < 3.2 ? sin(h / 3.2 * PI) * (.75 + .25 * cos(h * 7)) : 0; if (age < 1.7) stir = true;
+      // 불이 켜지는 순간 확 밝아지고, 빛의 고리가 둘레의 눈과 얼음으로 번졌다가 잦아든다. 선물 상자는 조금 여리게
+      const soft = w.kind === 'gift' ? .55 : 1, burst = age >= 0 && age < 3 ? soft * smooth(.12, .5, age) * smooth(2.8, .6, age) : 0;
+      if (burst > wave) { wave = burst; const q = min(1, max(0, age - .12) / 2.4); WAVE.value.set(w.x, w.y + .3, w.z, 5.2 * (1 - (1 - q) ** 2.2)); WAVEK.value = 1.15 * burst; }
+      w.glow = g * (1 + 1.1 * burst) * (1 + .9 * m) * (1 + .06 * sin(time * 2.7 + w.z * 3));
       things[w.kind].set(count[w.kind]++, M.compose(tmp.set(w.x, w.y - .012, w.z), Q.setFromEuler(E.set(0, w.turn, 0)), size1.setScalar(1.18 * g + .001)));
-      const s = (w.kind === 'gift' ? .52 : .62) * (1 + .75 * dark) * w.glow; M.makeScale(s, 1, 1).setPosition(w.x, w.y + .25, w.z); M.elements[5] = (w.kind === 'gift' ? .6 : .8) + .5 * m; aura.setMatrixAt(i, M);
+      const s = (w.kind === 'gift' ? .52 : .62) * (1 + .75 * dark) * min(w.glow, 2); M.makeScale(s, 1, 1).setPosition(w.x, w.y + .25, w.z); M.elements[5] = (w.kind === 'gift' ? .6 : .8) + .5 * m; aura.setMatrixAt(i, M);
     });
+    if (!wave) WAVEK.value = 0; iu.wk.value = WAVEK.value;
     for (const k in things) things[k].done(count[k]); aura.count = wishes.length; aura.visible = wishes.length > 0; aura.instanceMatrix.needsUpdate = true;
     for (const d of herd) { d.root.visible = hypot(d.x - cen.x, d.z - cen.z) < 9 + tall / view.zoom * (.6 + .5 * camera.aspect) || photo || intro > 0; d.draw(time, dark); }
     for (let i = 1; i < LAMPS; i++) lamps.value[i].w = 0;
@@ -916,7 +920,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     const o = photo ? 1 : smooth(0, 1, intro); if (o > 0) { const v = photo ? overview(.5, -.5) : overview(wide ? .62 : .66, wide ? -.55 : -.42); cen.x = mix(cen.x, v.x, o); cen.z = mix(cen.z, v.z, o); size = size * (v.size / size) ** o; }
     post.uniforms.bs.value = max(.55, min(1, HH / size / 85)); // 당겨 볼수록 붓 자국도 화면에 맞춘다
     aim(camera, { me, x: cen.x, y: surface(cen.x, cen.z) + .4, z: cen.z - 1.4, yaw, pitch: pit, high: size, shift, dt, fresh });
-    sun.target.position.set(cen.x, 0, cen.z); sun.position.set(cen.x - 11, 9.5, cen.z - 9); sun.target.updateMatrixWorld();
+    sun.target.position.set(cen.x, 0, cen.z); sun.position.set(cen.x, 0, cen.z).add(evening.sun); sun.target.updateMatrixWorld();
     post.uniforms.f.value = camera.position.distanceTo(R.position); iu.t.value = time;
 
     sparkle.value = time; lamps.value[SLOTS + 1].set(FIR[0], ground(...FIR) + 2.4, FIR[1] + 3.2, 2.2 + .2 * sin(time * 2.1) + .14 * sin(time * 3.7)); // 전나무 전구의 빛이 눈에 번진다

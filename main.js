@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { FBT, FULL_QUAD, NOISE, bakeNoise } from './paint.js';
 import { START, makePace } from './pace.js';
-import { evening, passEvening, setEvening } from './evening.js';
+import { evening, passEvening, setHour } from './evening.js';
 import { orbit, resetCamera, stepCamera, turnCamera } from './orbit.js';
 
 // 필요한 계절만 그때 읽어 온다
@@ -79,7 +79,7 @@ export function start(canvas, { seasons, first = seasons[0], manual = false, dpr
     before = performance.now(); if (!manual) { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
   }
   function frame(dt) {
-    if (!manual) passEvening(dt); stepCamera(dt); worlds[now].advance(dt); onFrame?.(dt, worlds[now], now);
+    if (!manual) passEvening(dt); stepCamera(dt); worlds[now].advance(dt); onFrame?.(dt, worlds[now], now, evening);
     if (turn) {
       turn.t += dt / TURN; if (turn.t >= 1) { finish(); worlds[now].draw(0); return; }
       const t = turn.t; wipe.uniforms.turn.value = t * t * (3 - 2 * t); renderer.setRenderTarget(null); renderer.render(flat, eye);
@@ -97,7 +97,7 @@ export function start(canvas, { seasons, first = seasons[0], manual = false, dpr
   const moved = () => { if (still() && worlds[now] && !turn) { stepCamera(0, true); worlds[now].draw(.03); } }; // 움직임을 줄인 기기에서는 바로 그 각도로 그린다
   const api = { orbit, look(yaw, pitch, scale) { turnCamera(yaw, pitch, scale); moved(); }, front() { resetCamera(); moved(); }, go, step: d => go(seasons[(seasons.indexOf(wanted) + d + seasons.length) % seasons.length], d), get season() { return now; }, world: () => worlds[now], // 소원 시안: 카메라와 불빛을 읽는다
     tap: e => { if (!turn) worlds[now].tap(e); }, key: e => { if (!turn) worlds[now].key(e); } };
-  if (manual) return Object.assign(api, { evening, setEvening, passEvening, worlds, renderer, frame, load, ready: load(first).then(() => { worlds[first].draw(0); }), run(s, dt = .033) { for (let t = 0; t < s; t += dt) frame(dt); }, quality(n) { level = n; resize(); } });
+  if (manual) return Object.assign(api, { evening, setHour, passEvening, worlds, renderer, frame, load, ready: load(first).then(() => { worlds[first].draw(0); }), run(s, dt = .033) { for (let t = 0; t < s; t += dt) frame(dt); }, quality(n) { level = n; resize(); } });
 
   if (probe) Object.assign(api, { renderer, frame, me: () => worlds[now].me, hold: () => cancelAnimationFrame(raf), resume: () => { before = performance.now(); pace.hold(); raf = requestAnimationFrame(loop); } });
 

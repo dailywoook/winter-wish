@@ -1,31 +1,42 @@
-// 저녁의 흐름: 처음의 볕에서 노을을 지나 밤으로 천천히 넘어갔다가, 새벽을 지나 돌아온다. 네 계절이 같은 시각을 쓴다
+// 하루의 빛: 보는 사람의 시계를 따라 아침, 낮, 오후, 저녁, 밤이 천천히 이어진다
 import * as THREE from 'three';
-const { min, max, exp } = Math;
-// 머무는 볕, 저무는 시간, 밤, 밝아 오는 시간, 다시 머무는 볕(초)
-const DAY = 12, FALL = 95, NIGHT = 75, RISE = 50, REST = 24, ALL = DAY + FALL + NIGHT + RISE + REST;
+const { min, max } = Math;
 const ease = x => (x = min(1, max(0, x)), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k;
 
-// n: 밤의 깊이(0 낮, 1 밤), red: 노을의 진하기
-export const evening = { t: 0, n: 0, red: 0 };
-export const reach = { value: 3.4 };                       // 불빛이 닿는 거리의 제곱. 밤에는 더 멀리 닿는다
-export const MOON = { value: new THREE.Vector3(1, 1, 1) }; // 공통 재질을 쓰지 않는 물과 얼음의 밝기
-export function setEvening(n) { evening.n = n; evening.red = exp(-(((n - .5) / .27) ** 2)) * ease(n / .15); reach.value = 3.4 + 4.6 * n; lit(MOON.value.set(1, 1, 1)); }
-export function passEvening(dt) {
-  const t = evening.t = (evening.t + dt) % ALL;
-  setEvening(t < DAY + FALL + NIGHT ? ease((t - DAY) / FALL) : 1 - ease((t - DAY - FALL - NIGHT) / RISE));
+// glim: 그늘 아래와 위, 볕 둘, 테두리 빛. ice: 얼음의 밝기, edge: 지도 끝의 색, dim: 눈송이와 가루의 밝기, sun: 해의 자리, n: 불빛이 도드라지는 정도, red: 노을, glass: 유리 단추의 어둡기
+const LOOKS = {
+  night:     { glim: [[.022, .026, .118], [.042, .064, .262], [.037, .07, .177], [.054, .103, .26], [.026, .05, .127]], sky: '#0c0f30', fog: '#10153e', ice: [.062, .118, .295], edge: [.17, .17, .36], dim: [.2, .26, .44], sun: [-9, 10, -9], n: 1, red: 0, glass: .69 },
+  dawn:      { glim: [[.07, .075, .21], [.15, .2, .47], [.46, .33, .42], [.74, .5, .5], [.28, .28, .5]], sky: '#5a5c98', fog: '#5b5a96', ice: [.62, .72, .8], edge: [.18, .19, .38], dim: [.62, .66, .8], sun: [12, 7, -8], n: .5, red: .35, glass: .6 },
+  morning:   { glim: [[.13, .17, .36], [.27, .38, .7], [.84, .68, .6], [1.06, .89, .74], [.4, .42, .6]], sky: '#93aedb', fog: '#8fa6d4', ice: [1.5, 2, 1.62], edge: [.26, .33, .56], dim: [1, 1, 1], sun: [11, 9.5, -8], n: .08, red: .1, glass: .5 },
+  noon:      { glim: [[.17, .25, .42], [.36, .5, .78], [.9, .9, .9], [1.05, 1.02, .97], [.36, .42, .52]], sky: '#9cc4ea', fog: '#9dbfe4', ice: [2, 2.9, 1.95], edge: [.3, .42, .64], dim: [1, 1, 1], sun: [-4, 14, -8], n: 0, red: 0, glass: .45 },
+  afternoon: { glim: [[.14, .15, .33], [.29, .34, .65], [.9, .66, .46], [1.12, .87, .6], [.46, .4, .52]], sky: '#8f94c8', fog: '#8d8fc4', ice: [1.45, 1.7, 1.35], edge: [.26, .27, .5], dim: [1, .98, .94], sun: [-11, 10, -8], n: .1, red: .12, glass: .52 },
+  evening:   { glim: [[.10, .085, .27], [.20, .225, .60], [.86, .47, .50], [1.12, .77, .68], [.42, .36, .75]], sky: '#4c4288', fog: '#453d86', ice: [1, 1, 1], edge: [.17, .17, .36], dim: [1, 1, 1], sun: [-11, 9.5, -9], n: .2, red: .15, glass: .69 },
+  dusk:      { glim: [[.07, .05, .2], [.125, .13, .43], [.47, .19, .25], [.66, .32, .34], [.22, .19, .44]], sky: '#33284f', fog: '#30295a', ice: [.52, .42, .56], edge: [.17, .16, .35], dim: [.6, .6, .72], sun: [-12, 8.5, -8], n: .62, red: .5, glass: .69 },
+};
+// [시각, 모습]. 사이의 시각에는 두 모습이 섞인다
+export const HOURS = [[0, 'night'], [5.8, 'night'], [7, 'dawn'], [8, 'morning'], [10, 'morning'], [11.5, 'noon'], [14, 'noon'], [15.2, 'afternoon'], [16.3, 'afternoon'], [17.3, 'evening'], [18.2, 'evening'], [19.2, 'dusk'], [20.4, 'night'], [24, 'night']];
+const linear = c => new THREE.Color(c).toArray();
+for (const l of Object.values(LOOKS)) { l.sky = linear(l.sky); l.fog = linear(l.fog); }
+
+const V = () => new THREE.Vector3();
+export const evening = { hour: 0, n: 0, red: 0, glass: .69, sky: new THREE.Color(), fog: new THREE.Color(), dim: V(), sun: V() };
+export const reach = { value: 3.4 };                  // 불빛이 닿는 거리의 제곱. 밤에는 더 멀리 닿는다
+export const GLIM = { value: Array.from({ length: 5 }, V) }, MOON = { value: V() }, EDGE = { value: V() };
+export function setHour(h) {
+  h = ((h % 24) + 24) % 24; let i = 0; while (HOURS[i + 1][0] <= h) i++;
+  const a = LOOKS[HOURS[i][1]], b = LOOKS[HOURS[i + 1][1]], k = ease((h - HOURS[i][0]) / (HOURS[i + 1][0] - HOURS[i][0])), three = (v, p, q) => v.set(mix(p[0], q[0], k), mix(p[1], q[1], k), mix(p[2], q[2], k));
+  GLIM.value.forEach((v, j) => three(v, a.glim[j], b.glim[j])); three(MOON.value, a.ice, b.ice); three(EDGE.value, a.edge, b.edge); three(evening.dim, a.dim, b.dim); three(evening.sun, a.sun, b.sun);
+  evening.sky.setRGB(...a.sky.map((v, j) => mix(v, b.sky[j], k))); evening.fog.setRGB(...a.fog.map((v, j) => mix(v, b.fog[j], k)));
+  for (const p of ['n', 'red', 'glass']) evening[p] = mix(a[p], b[p], k); evening.hour = h; reach.value = 3.4 + 4.6 * evening.n;
 }
-// 볕을 받는 색: 노을에서는 붉게, 밤에는 푸른 달빛으로
-export function lit(v, warm = 1) {
-  const { n, red } = evening, r = red * warm, l = .35 * v.x + .5 * v.y + .15 * v.z;
-  return v.set(mix(v.x * mix(1, 1.1, r), l * .06, n), mix(v.y * mix(1, .6, r), l * .115, n), mix(v.z * mix(1, .55, r), l * .29, n));
-}
-// 그늘의 색
-export function shaded(v) { const { n, red } = evening; return v.set(v.x * mix(1, .2, n) + .03 * red, v.y * mix(1, .27, n), v.z * mix(1, .42, n) + .02 * red); }
-// 하늘과 안개: 낮의 색에서 노을을 지나 밤의 색으로
-const c = new THREE.Color();
-export function air(out, day, dusk = '#d98a72', dark = '#0e1433') { const { n, red } = evening; return out.set(day).lerp(c.set(dusk), red * .8).lerp(c.set(dark), n); }
-// 빛 계산을 하지 않는 꽃잎, 눈송이, 풀씨도 함께 어두워지게 한다
+// 주소에 ?hour=15.5처럼 적으면 그 시각의 빛을 미리 본다
+const asked = parseFloat(new URLSearchParams(globalThis.location?.search ?? '').get('hour'));
+const clock = () => { if (isFinite(asked)) return asked; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+let since = 0;
+export function passEvening(dt) { if ((since += dt) > 2) { since = 0; setHour(clock()); } }
+setHour(clock());
+// 빛 계산을 하지 않는 눈송이와 가루도 함께 어두워지게 한다
 export function dimmer(scene, skip = []) {
   const all = new Map(); scene.traverse(o => { const m = o.material; if (m?.isMeshBasicMaterial && !skip.includes(m)) all.set(m, m.color.clone()); });
-  return () => { const k = evening.n; for (const [m, base] of all) m.color.setRGB(base.r * mix(1, .2, k), base.g * mix(1, .26, k), base.b * mix(1, .44, k)); };
+  return () => { const k = evening.dim; for (const [m, base] of all) m.color.setRGB(base.r * k.x, base.g * k.y, base.b * k.z); };
 }
