@@ -31,11 +31,12 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor
 .glass{background:var(--plum);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #card,#toast,#hint,#ask{background:var(--thick)}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
-#title{pointer-events:auto;padding:9px 16px 10px;border-radius:22px;max-width:calc(100% - 62px)}
+#title{pointer-events:auto;padding:9px 16px 10px;border-radius:22px}
 #title h1{margin:0;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #title p{margin:1px 0 0;font-size:13px;color:var(--soft)}
 #title b{color:var(--warm);font-weight:700}
-#sound{pointer-events:auto;margin-left:auto;width:44px;height:44px;border:0;border-radius:22px;display:grid;place-items:center}
+#tools{margin-left:auto;display:flex;gap:8px;flex:none}
+.tool{pointer-events:auto;width:44px;height:44px;padding:0;border:0;border-radius:22px;display:grid;place-items:center}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .wave{display:none}
 #ask{position:fixed;left:16px;right:16px;top:calc(84px + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;padding:14px 16px;border-radius:20px;display:none;gap:10px;align-items:center}
@@ -97,7 +98,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#veil svg{opacity:.9}}
 @media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.kinds{margin-bottom:10px}.kinds label{padding:4px 12px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
-@media(max-width:360px){#leave{padding:0 16px;font-size:16px}#bar{gap:6px}}
+@media(max-width:360px){#top{gap:6px;padding-left:12px;padding-right:12px}#tools{gap:4px}#title{padding-left:13px;padding-right:13px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
@@ -110,7 +111,11 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 
 <header id="top">
   <div id="title" class="glass"><h1 id="name">모두의 겨울 길</h1><p id="tally">불빛을 불러오는 중</p></div>
-  <button id="sound" class="glass" type="button" aria-label="소리" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5Z"/><path class="wave" d="M15 9.3c1.5 1.6 1.5 3.8 0 5.4M17.7 6.8c3 3 3 7.4 0 10.4"/><path class="off" d="M15.3 9.7l4.6 4.6M19.9 9.7l-4.6 4.6"/></svg></button>
+  <div id="tools">
+  <button id="askBtn" class="tool glass" type="button" aria-label="친구에게 불빛 부탁하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.3 7.6 12 13.2l7.7-5.6"/></svg></button>
+  <button id="shotBtn" class="tool glass" type="button" aria-label="스토리용 장면 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg></button>
+  <button id="sound" class="tool glass" type="button" aria-label="소리" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5Z"/><path class="wave" d="M15 9.3c1.5 1.6 1.5 3.8 0 5.4M17.7 6.8c3 3 3 7.4 0 10.4"/><path class="off" d="M15.3 9.7l4.6 4.6M19.9 9.7l-4.6 4.6"/></svg></button>
+  </div>
 </header>
 
 <div id="ask" class="glass"><p id="askText"></p><button id="askGo" type="button">두고 가기</button></div>
@@ -122,8 +127,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 <nav id="bar">
   <button id="seeBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>남겨진 소원 구경하기</span></button>
   <button id="leave" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v2M14 4v2M7.5 8.5C7.5 7 9 6 12 6s4.5 1 4.5 2.5v7c0 1.5-1.5 2.5-4.5 2.5s-4.5-1-4.5-2.5ZM10 18v2h4v-2"/></svg>소원 두고 가기</button>
-  <button id="askBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5-5 5M19 10H11a6 6 0 0 0-6 6v2"/></svg><span>친구에게 불빛 부탁하기</span></button>
-  <button id="shotBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg><span>스토리용 장면 저장</span></button>
 </nav>
 
 <section id="write" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="writeH">
