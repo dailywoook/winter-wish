@@ -100,9 +100,9 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #write h2{padding-right:66px;margin-top:2px}
 #write .sub{padding-right:66px;margin-bottom:12px;color:var(--soft)}
 #stamp{position:absolute;right:24px;top:22px;width:52px;height:62px;transform:rotate(4deg)}
-#write textarea{display:block;height:102px;padding:0 2px;border:0;border-radius:0;color:var(--ink);caret-color:var(--ink);font-size:19px;line-height:34px;background:repeating-linear-gradient(transparent 0 32px,rgba(23,18,13,.42) 32px 33px,transparent 33px 34px)}
+#write textarea{display:block;height:102px;padding:0 2px;border:0;border-radius:0;color:var(--ink);caret-color:var(--ink);font-size:19px;line-height:34px;background:linear-gradient(transparent 32px,rgba(23,18,13,.42) 32px 33px,transparent 33px) 0 0/100% 34px}
 #write textarea::placeholder{color:rgba(23,18,13,.66)}
-#write textarea:focus{outline:0;background:repeating-linear-gradient(transparent 0 31.5px,rgba(23,18,13,.85) 31.5px 33px,transparent 33px 34px)}
+#write textarea:focus{outline:0;background:linear-gradient(transparent 32px,rgba(23,18,13,.85) 32px 33px,transparent 33px) 0 0/100% 34px}
 #write .count{color:var(--soft);margin:6px 2px 14px}
 #write .kinds label{border:1px solid rgba(23,18,13,.38);border-radius:8px}
 #write .kinds label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:rgba(255,240,212,.34);font-weight:700}
@@ -119,29 +119,29 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .named{--under:86px}
 @media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
 </style>
-<!-- 파일을 고치면 아래의 v=6를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=7를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=6",
-"./carol.js":"./carol.js?v=6",
-"./coat.js":"./coat.js?v=6",
-"./config.js":"./config.js?v=6",
-"./deer.js":"./deer.js?v=6",
-"./evening.js":"./evening.js?v=6",
-"./gaze.js":"./gaze.js?v=6",
-"./main.js":"./main.js?v=6",
-"./orbit.js":"./orbit.js?v=6",
-"./pace.js":"./pace.js?v=6",
-"./paint.js":"./paint.js?v=6",
-"./particles.js":"./particles.js?v=6",
-"./person.js":"./person.js?v=6",
-"./props.js":"./props.js?v=6",
-"./sound.js":"./sound.js?v=6",
-"./store.js":"./store.js?v=6",
-"./village.js":"./village.js?v=6",
-"./winter.js":"./winter.js?v=6"}}</script>
+"./animals.js":"./animals.js?v=7",
+"./carol.js":"./carol.js?v=7",
+"./coat.js":"./coat.js?v=7",
+"./config.js":"./config.js?v=7",
+"./deer.js":"./deer.js?v=7",
+"./evening.js":"./evening.js?v=7",
+"./gaze.js":"./gaze.js?v=7",
+"./main.js":"./main.js?v=7",
+"./orbit.js":"./orbit.js?v=7",
+"./pace.js":"./pace.js?v=7",
+"./paint.js":"./paint.js?v=7",
+"./particles.js":"./particles.js?v=7",
+"./person.js":"./person.js?v=7",
+"./props.js":"./props.js?v=7",
+"./sound.js":"./sound.js?v=7",
+"./store.js":"./store.js?v=7",
+"./village.js":"./village.js?v=7",
+"./winter.js":"./winter.js?v=7"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=6">
-<link rel="modulepreload" href="./winter.js?v=6">
+<link rel="modulepreload" href="./main.js?v=7">
+<link rel="modulepreload" href="./winter.js?v=7">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -226,6 +226,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=6" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=7" onerror="lift()"></script>
 </body>
 </html>
