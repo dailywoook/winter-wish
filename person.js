@@ -133,7 +133,10 @@ export function makePerson({ add, ball, capsule, paint } = paints, skates = fals
     body.rotation.set(rx, ry, rz); body.position.set(0, HIP + y, z).sub(up.set(0, HIP - BODY, 0).applyEuler(body.rotation));
   };
   // 발을 놓을 자리(앞뒤 z, 높이 lift, 발끝을 내린 각도 pitch, 옆으로 벌린 각도 side)를 정하면 엉덩이, 무릎, 발목이 따라 접힌다
+  // slide: 미끄러진 발의 자리 [앞뒤, 높이, 발끝, 옆]. k만큼 걸음 대신 이 자리를 따른다
+  P.slide = { k: 0, at: [[0, 0, 0, 0], [0, 0, 0, 0]] };
   P.foot = (i, z, lift = 0, pitch = 0, side = 0) => {
+    if (P.slide.k) { const k = P.slide.k, a = P.slide.at[i]; z = mix(z, a[0], k); lift = mix(lift, a[1], k); pitch = mix(pitch, a[2], k); side = mix(side, a[3], k); }
     const g = P.leg[i], e = pitch > 0 ? TOE : HEEL; // 발끝이나 뒤꿈치를 땅에 댄 채로 구른다
     const y = (g.position.y - lift - FOOT * cos(pitch) - e * sin(pitch)) / cos(side), f = z + e * (1 - cos(pitch)) + FOOT * sin(pitch) - g.position.z;
     const d = min(THIGH + SHIN - .002, max(.12, hypot(y, f))), hip = -atan2(f, y) - acos((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d)), bend = PI - acos((THIGH * THIGH + SHIN * SHIN - d * d) / (2 * THIGH * SHIN));

@@ -169,6 +169,12 @@ text.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak
 // 아이폰 자판 위의 완료는 자판만 내린다. 화면을 누르거나 탭 글쇠, 다른 앱으로 옮긴 때가 아니면 다 쓴 것으로 본다
 addEventListener('pointerdown', () => { touched = performance.now(); lastKey = ''; }, true);
 text.addEventListener('blur', () => { if (performance.now() - touched > 600 && lastKey !== 'Tab' && document.visibilityState === 'visible' && document.hasFocus()) seal(); });
+// 편지지의 뜯긴 가장자리: 네 변을 따라가며 조금씩 들쭉날쭉한 모양을 한 번만 만든다
+{ let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const side = (n, wide) => { const a = rnd() * 6, b = rnd() * 6; let nick = 0; return Array.from({ length: n }, (_, i) => { nick = rnd() < .05 ? 1.6 + rnd() * 1.8 : nick * .45; return [i / n * 100, 1.7 + .8 * Math.sin(i * wide + a) + .5 * Math.sin(i * wide * 2.7 + b) + rnd() * 1.1 + nick, .7 + rnd() * 1.3]; }); };
+  const four = [side(70, .21), side(56, .24), side(70, .19), side(56, .22)];
+  const shape = k => 'polygon(' + four.map((s, i) => s.slice(1).map(([at, deep, rim]) => { const d = (deep + rim * k).toFixed(2) + 'px', far = `calc(100% - ${d})`, p = at.toFixed(2) + '%', q = (100 - at).toFixed(2) + '%'; return [`${p} ${d}`, `${far} ${p}`, `${q} ${far}`, `${d} ${q}`][i]; }).join()).join() + ')';
+  $('paper').style.setProperty('--torn', shape(0)); $('paper').style.setProperty('--face', shape(1)); }
 // 편지지 어디를 눌러도 다시 쓸 수 있다
 $('write').firstElementChild.addEventListener('click', e => { if (e.target !== text) text.focus({ preventScroll: true }); });
 function stopPlacing() { if (placing) view?.world?.()?.cancel(); placing = null; $('hint').classList.remove('show'); $('bar').style.visibility = ''; }

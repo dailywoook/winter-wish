@@ -89,8 +89,12 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 /* 소원 쓰는 창: 화면 가운데에 놓이는 빈 크래프트지 편지지. --top과 --tall은 자판을 뺀 보이는 화면(wish.js) */
 #write{top:var(--top,0px);bottom:auto;height:var(--tall,100%);align-items:center;container-type:size;box-shadow:0 0 0 100vmax rgba(24,14,38,.36);animation:dim .3s ease-out;--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
-#write>div{position:relative;color:var(--ink);width:calc(100% - 40px);max-width:420px;max-height:calc(100% - 16px);padding:24px;border-radius:8px;animation:letter .3s ease-out;background-color:var(--kraft);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 14px 40px rgba(20,10,30,.4),inset 0 1px 0 rgba(255,240,214,.55);
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .07 1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .3' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 6 0 0 0 -4.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)' opacity='.42'/%3E%3Crect width='320' height='320' filter='url(%23g)' opacity='.34'/%3E%3C/svg%3E")}
+#write>div{position:relative;isolation:isolate;overflow:visible;color:var(--ink);width:calc(100% - 40px);max-width:420px;padding:24px;border-radius:0;animation:letter .3s ease-out;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 손으로 뜯은 종이: 그림자를 드리우는 속장, 밝은 섬유가 드러난 단면, 결이 있는 앞면. 단면과 앞면의 모양(--torn, --face)은 wish.js가 한 번만 만든다 */
+#write>div::before{content:"";position:absolute;inset:5px;z-index:-2;background:var(--kraft);box-shadow:0 1px 5px 3px rgba(40,22,30,.34),0 16px 38px 2px rgba(20,10,30,.36)}
+#paper,#paper::before{position:absolute;inset:0;z-index:-1}
+#paper{background:#f8ecd3;clip-path:var(--torn)}
+#paper::before{content:"";clip-path:var(--face);background:linear-gradient(90deg,rgba(120,78,34,.16),transparent 16px calc(100% - 16px),rgba(120,78,34,.16)),linear-gradient(rgba(120,78,34,.12),transparent 16px calc(100% - 20px),rgba(120,78,34,.2)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .07 1.3 0 0 0 -.5'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .3' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 6 0 0 0 -4.05'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23f)' opacity='.42'/%3E%3Crect width='320' height='320' filter='url(%23g)' opacity='.34'/%3E%3C/svg%3E") var(--kraft)}
 @keyframes letter{from{opacity:0;transform:scale(.95)}}
 @keyframes dim{from{opacity:0}}
 .unseen{position:absolute!important;width:1px;height:1px;margin:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -109,29 +113,29 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .named{--under:86px}
 @media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
 </style>
-<!-- 파일을 고치면 아래의 v=10를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=11를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=10",
-"./carol.js":"./carol.js?v=10",
-"./coat.js":"./coat.js?v=10",
-"./config.js":"./config.js?v=10",
-"./deer.js":"./deer.js?v=10",
-"./evening.js":"./evening.js?v=10",
-"./gaze.js":"./gaze.js?v=10",
-"./main.js":"./main.js?v=10",
-"./orbit.js":"./orbit.js?v=10",
-"./pace.js":"./pace.js?v=10",
-"./paint.js":"./paint.js?v=10",
-"./particles.js":"./particles.js?v=10",
-"./person.js":"./person.js?v=10",
-"./props.js":"./props.js?v=10",
-"./sound.js":"./sound.js?v=10",
-"./store.js":"./store.js?v=10",
-"./village.js":"./village.js?v=10",
-"./winter.js":"./winter.js?v=10"}}</script>
+"./animals.js":"./animals.js?v=11",
+"./carol.js":"./carol.js?v=11",
+"./coat.js":"./coat.js?v=11",
+"./config.js":"./config.js?v=11",
+"./deer.js":"./deer.js?v=11",
+"./evening.js":"./evening.js?v=11",
+"./gaze.js":"./gaze.js?v=11",
+"./main.js":"./main.js?v=11",
+"./orbit.js":"./orbit.js?v=11",
+"./pace.js":"./pace.js?v=11",
+"./paint.js":"./paint.js?v=11",
+"./particles.js":"./particles.js?v=11",
+"./person.js":"./person.js?v=11",
+"./props.js":"./props.js?v=11",
+"./sound.js":"./sound.js?v=11",
+"./store.js":"./store.js?v=11",
+"./village.js":"./village.js?v=11",
+"./winter.js":"./winter.js?v=11"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=10">
-<link rel="modulepreload" href="./winter.js?v=10">
+<link rel="modulepreload" href="./main.js?v=11">
+<link rel="modulepreload" href="./winter.js?v=11">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -158,6 +162,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 </nav>
 
 <section id="write" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="writeH" aria-describedby="writeSub">
+  <i id="paper" aria-hidden="true"></i>
   <svg id="stamp" viewBox="0 0 52 62" aria-hidden="true"><rect x="2" y="2" width="48" height="58" fill="#fffaf0" stroke="#e8d2ad" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="0 6.625"/><rect x="7.5" y="7.5" width="37" height="47" fill="none" stroke="#17120d" stroke-opacity=".55" stroke-width=".8"/><g fill="#4f6f62"><path d="M26 19l6.5 9h-13z"/><path d="M26 25l9 11H17z"/><path d="M24.4 36h3.2v7h-3.2z" fill="#8a5a3c"/></g><path d="M26 12.6l1.3 2.7 3 .4-2.200 2.100.5 3-2.600-1.400-2.600 1.400.5-3-2.200-2.100 3-.4z" fill="#e9a23b"/></svg>
   <h2 id="writeH" class="unseen">소원 하나 두고 가기</h2>
   <p class="unseen" id="writeSub">이름 없이 남아요. 짧게 한 줄이면 충분해요.</p>
@@ -211,6 +216,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=10" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=11" onerror="lift()"></script>
 </body>
 </html>
