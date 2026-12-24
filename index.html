@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>두고 가는 저녁, 겨울 소원</title>
+<meta name="description" content="눈 덮인 들판에 소원 하나를 불빛으로 두고 가세요.">
+<meta property="og:title" content="두고 가는 저녁, 겨울 소원">
+<meta property="og:description" content="눈 덮인 들판에 소원 하나를 불빛으로 두고 가세요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dailywoook.github.io/winter-wish/">
+<meta property="og:image" content="https://dailywoook.github.io/winter-wish/cover.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6f5a86">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--plum:rgba(52,36,78,.56);--thick:rgba(48,33,74,.8);--deep:#2a2040;--ink:#fff3e6;--soft:#e7d7ee;--warm:#ffb878;--glow:#ff9c50;--rose:#f2a6b8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;word-break:keep-all;background:#6f5a86;color:var(--ink);font:16px/1.5 "Gowun Batang",ui-serif,serif;-webkit-text-size-adjust:100%}
+body{background:linear-gradient(#b48bb4,#a585bd 45%,#e9e1f1 46%,#d6cbe6)} /* 장면이 뜨기 전: 저녁 하늘과 눈밭 */
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .8s}
+canvas.on{opacity:1}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.glass{background:var(--plum);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#card,#toast,#hint,#ask{background:var(--thick)}
+#top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+#title{pointer-events:auto;padding:9px 16px 10px;border-radius:22px;max-width:calc(100% - 62px)}
+#title h1{margin:0;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title p{margin:1px 0 0;font-size:13px;color:var(--soft)}
+#title b{color:var(--warm);font-weight:700}
+#sound{pointer-events:auto;margin-left:auto;width:44px;height:44px;border:0;border-radius:22px;display:grid;place-items:center}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .wave{display:none}
+#ask{position:fixed;left:16px;right:16px;top:calc(84px + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;padding:14px 16px;border-radius:20px;display:none;gap:10px;align-items:center}
+#ask.show{display:flex}
+#ask p{margin:0;flex:1;font-size:15px;line-height:1.4}
+#ask button{flex:none;height:44px;padding:0 16px;border:0;border-radius:22px;background:linear-gradient(#ffc48d,#ff9c50);color:#3b2033;font-weight:700;font-size:15px}
+#bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:center;gap:10px;padding:0 12px;pointer-events:none}
+#bar>*{pointer-events:auto}
+.round{width:50px;height:50px;border:0;border-radius:25px;display:grid;place-items:center;flex:none}
+.round span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#leave{height:52px;padding:0 24px;border:0;border-radius:26px;background:linear-gradient(#ffc48d,#ff9c50);color:#3b2033;font-weight:700;font-size:17px;box-shadow:0 0 0 1px rgba(255,230,200,.4),0 6px 24px rgba(255,140,60,.45);display:flex;align-items:center;gap:8px;white-space:nowrap}
+#leave svg{stroke:#3b2033}
+:focus-visible{outline:2px solid #ffc98a;outline-offset:2px}
+#hint{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:10px 8px 10px 18px;border-radius:24px;display:none;align-items:center;gap:6px;white-space:nowrap;font-size:15px}
+#hint.show{display:flex}
+#hint button{border:0;background:none;padding:8px 12px;border-radius:16px;color:var(--soft);font-size:14px}
+#lamps{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lamp{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:22px;background:none;pointer-events:auto}
+.lamp[hidden]{display:none}
+#card{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:400px;padding:16px 18px 14px;border-radius:22px;display:none}
+#card.show{display:block}
+#card small{display:block;color:var(--soft);font-size:13px}
+#card q{display:block;margin:6px 0 4px;font-size:20px;line-height:1.4;quotes:none;overflow-wrap:anywhere}
+#card .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:-8px}
+#cardDo{border:0;background:none;padding:0 12px;margin-right:-12px;height:44px;font-size:14px;color:var(--soft);white-space:nowrap}
+.sheet{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(24,14,38,.36)}
+.sheet.show{display:flex}
+.sheet>div{width:100%;max-width:480px;max-height:86%;overflow:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:rgba(42,32,64,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 4px;font-size:22px;line-height:1.3}
+.sheet .sub{margin:0 0 14px;color:var(--soft);font-size:14px}
+textarea,input[type=text]{width:100%;font:inherit;font-size:17px;color:var(--ink);background:rgba(255,243,230,.08);border:1px solid rgba(255,243,230,.22);border-radius:16px;padding:12px 14px;resize:none}
+textarea{height:96px}
+textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
+.count{text-align:right;font-size:13px;color:var(--soft);margin:4px 2px 12px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.kinds label{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid rgba(255,243,230,.2);cursor:pointer}
+.kinds label:has(:checked){border-color:var(--warm);background:rgba(255,184,120,.14)}
+.kinds input{position:absolute;opacity:0}
+.kinds label:has(:focus-visible){outline:2px solid #ffc98a}
+.kinds svg{width:28px;height:34px;flex:none}
+.row{display:flex;gap:10px}
+.go,.plain{flex:1;height:50px;border:0;border-radius:25px;font-weight:700;font-size:16px}
+.go{background:linear-gradient(#ffc48d,#ff9c50);color:#3b2033}
+.go:disabled{opacity:.45}
+.plain{background:rgba(255,243,230,.12)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li button{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:start;padding:12px 14px;border:0;border-radius:16px;background:rgba(255,243,230,.07)}
+.list svg{width:22px;height:28px;flex:none;margin-top:2px}
+.list q{display:block;quotes:none;font-size:16px;overflow-wrap:anywhere}
+.list small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.empty{color:var(--soft);font-size:15px;padding:18px 4px}
+.link{display:flex;gap:8px;margin:12px 0 8px}
+.link input{font-size:14px}
+.link button{flex:none;height:48px;padding:0 18px;border:0;border-radius:16px;background:rgba(255,243,230,.14);font-weight:700}
+.note{font-size:13px;color:var(--soft);margin:6px 2px 14px}
+#shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 18px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.kinds{margin-bottom:10px}.kinds label{padding:4px 12px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
+@media(max-width:360px){#leave{padding:0 16px;font-size:16px}#bar{gap:6px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
+<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./winter.js">
+</head>
+<body>
+<canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
+<div id="lamps"></div>
+
+<header id="top">
+  <div id="title" class="glass"><h1 id="name">모두의 겨울 길</h1><p id="tally">불빛을 불러오는 중</p></div>
+  <button id="sound" class="glass" type="button" aria-label="소리" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5Z"/><path class="wave" d="M15 9.3c1.5 1.6 1.5 3.8 0 5.4M17.7 6.8c3 3 3 7.4 0 10.4"/><path class="off" d="M15.3 9.7l4.6 4.6M19.9 9.7l-4.6 4.6"/></svg></button>
+</header>
+
+<div id="ask" class="glass"><p id="askText"></p><button id="askGo" type="button">두고 가기</button></div>
+
+<div id="hint" class="glass" role="status"><span>들판이나 강 어디든 불빛 둘 자리를 눌러 주세요</span><button id="unhint" type="button">취소</button></div>
+
+<div id="card" class="glass" role="dialog" aria-label="두고 간 소원"><small id="cardWho">누군가 두고 간 등불</small><q id="cardText"></q><div class="foot"><small id="cardWhen"></small><button id="cardDo" type="button">신고</button></div></div>
+
+<nav id="bar">
+  <button id="seeBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>남겨진 소원 구경하기</span></button>
+  <button id="leave" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v2M14 4v2M7.5 8.5C7.5 7 9 6 12 6s4.5 1 4.5 2.5v7c0 1.5-1.5 2.5-4.5 2.5s-4.5-1-4.5-2.5ZM10 18v2h4v-2"/></svg>소원 두고 가기</button>
+  <button id="askBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5-5 5M19 10H11a6 6 0 0 0-6 6v2"/></svg><span>친구에게 불빛 부탁하기</span></button>
+  <button id="shotBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg><span>스토리용 장면 저장</span></button>
+</nav>
+
+<section id="write" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="writeH">
+  <h2 id="writeH">소원 하나 두고 가기</h2>
+  <p class="sub" id="writeSub">이름 없이 남아요. 짧게 한 줄이면 충분해요.</p>
+  <textarea id="wishText" maxlength="40" placeholder="내년엔 둘이서 바다 보러 가기" aria-label="소원"></textarea>
+  <div class="count" id="wishCount">0 / 40</div>
+  <div class="kinds" role="radiogroup" aria-label="모양">
+    <label><input type="radio" name="kind" id="kLamp" value="lamp" checked><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#lampShape"/></svg>등불</label>
+    <label><input type="radio" name="kind" id="kGift" value="gift"><svg viewBox="0 0 34 42" aria-hidden="true"><use href="#giftShape"/></svg>선물 상자</label>
+  </div>
+  <div class="row"><button class="plain" type="button" data-close>닫기</button><button class="go" id="pick" type="button" disabled>자리 고르기</button></div>
+</div></section>
+
+<section id="see" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="seeH">
+  <h2 id="seeH">남겨진 소원</h2>
+  <p class="sub" id="seeSub">누가 썼는지는 보이지 않아요.</p>
+  <ul class="list" id="seeList"></ul>
+  <div class="row" style="margin-top:16px"><button class="plain" type="button" data-close>닫기</button></div>
+</div></section>
+
+<section id="share" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="shareH">
+  <h2 id="shareH">친구에게 불빛 부탁하기</h2>
+  <div id="makeMine">
+    <p class="sub">내 이름이 붙은 겨울 길을 만들고, 친구들에게 링크를 보내요. 친구가 남긴 소원은 이름 없이 내 길에 쌓여요.</p>
+    <input type="text" id="pathName" maxlength="12" placeholder="이름이나 별명" aria-label="길에 붙일 이름" autocomplete="off">
+    <div class="row" style="margin-top:14px"><button class="plain" type="button" data-close>닫기</button><button class="go" id="makePath" type="button" disabled>내 길 만들기</button></div>
+  </div>
+  <div id="haveMine" hidden>
+    <p class="sub" id="shareLine"></p>
+    <div class="link"><input type="text" id="linkText" readonly aria-label="보낼 링크"><button id="copy" type="button">복사</button></div>
+    <p class="note" id="shareNote">메시지와 함께 복사돼요. 카카오톡이나 인스타 DM에 붙여 넣으면 돼요.</p>
+    <div class="row"><button class="plain" type="button" id="toMine">내 길 보기</button><button class="go" type="button" data-close>확인</button></div>
+  </div>
+</div></section>
+
+<section id="shot" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="shotH">
+  <h2 id="shotH">스토리용 장면</h2>
+  <p class="sub" id="shotSub">1080 × 1920 크기예요.</p>
+  <img id="shotImg" alt="소원 불빛이 떠 있는 겨울 길 장면">
+  <div class="row"><button class="plain" type="button" data-close>닫기</button><button class="go" id="saveShot" type="button">사진으로 저장</button></div>
+</div></section>
+
+<div id="toast" class="glass" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2b0"/><stop offset="1" stop-color="#ff9c50"/></linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08f9c"/><stop offset="1" stop-color="#c4628c"/></linearGradient>
+    <symbol id="lampShape" viewBox="0 0 34 42"><path d="M17 2v4" stroke="#5b3d4f" stroke-width="1.6" stroke-linecap="round"/><rect x="11" y="6" width="12" height="4" rx="1.5" fill="#6d4a5e"/><path d="M8 14c0-3 4-4.5 9-4.5s9 1.5 9 4.5v13c0 3-4 4.5-9 4.5s-9-1.5-9-4.5Z" fill="url(#paper)"/><path d="M12.5 10.5c-1.5 6-1.5 15 0 20.5M21.5 10.5c1.5 6 1.5 15 0 20.5M17 9.5v22" stroke="#e8823e" stroke-opacity=".45" stroke-width="1"/><ellipse cx="17" cy="20" rx="4" ry="6" fill="#fff6d8" opacity=".75"/><rect x="11" y="31" width="12" height="3.5" rx="1.5" fill="#6d4a5e"/><path d="M17 34.5v5" stroke="#e8823e" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="giftShape" viewBox="0 0 34 42"><rect x="6" y="18" width="22" height="18" rx="2.5" fill="url(#box)"/><rect x="4.5" y="13" width="25" height="7" rx="2" fill="#f6a9ae"/><rect x="15" y="13" width="4" height="23" fill="#ffe2b0"/><path d="M17 13c-3-6-9-6-8.5-2.5S14 13 17 13Zm0 0c3-6 9-6 8.5-2.5S20 13 17 13Z" fill="none" stroke="#ffe2b0" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="27" r="3.5" fill="#fff6d8" opacity=".6"/></symbol>
+  </defs>
+</svg>
+
+<script type="module" src="./wish.js"></script>
+</body>
+</html>

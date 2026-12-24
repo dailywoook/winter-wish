@@ -1,0 +1,312 @@
+// 두고 가는 저녁, 겨울 소원: 겨울 길에 짧은 소원을 등불이나 선물 상자로 두고 간다
+// 장면은 '네 계절'의 겨울을 눈 덮인 들판과 언 강으로 넓힌 것이고, 소원은 그 위에 붙는 작은 불빛으로 그린다
+import * as THREE from 'three';
+import * as db from './store.js';
+
+const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
+const PLAZA = 'everyone', SHOWN = 40;
+const $ = id => document.getElementById(id);
+const canvas = $('view'), layer = $('lamps');
+
+/* ---------- 작은 도구 ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const ago = at => {
+  const s = Math.max(0, (Date.now() - at) / 1000);
+  if (s < 60) return '방금'; if (s < 3600) return Math.floor(s / 60) + '분 전'; if (s < 86400) return Math.floor(s / 3600) + '시간 전';
+  const d = new Date(at); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+};
+// 저장소가 돌려준 까닭을 사람 말로
+const WHY = { slow_down: '조금 천천히 두고 가 주세요. 잠시 뒤에 다시 해 주세요', refused: '링크나 전화번호, 거친 말은 둘 수 없어요', no_path: '이 길을 찾을 수 없어요', bad_text: '글을 다시 확인해 주세요' };
+const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+let toastT = 0;
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+const KIND = { lamp: '등불', gift: '선물 상자' };
+const icon = kind => `<svg viewBox="0 0 34 42" aria-hidden="true"><use href="#${kind === 'gift' ? 'giftShape' : 'lampShape'}"/></svg>`;
+
+/* ---------- 시트 ---------- */
+const open = id => { closeAll(); const s = $(id); s.classList.add('show'); s.setAttribute('aria-hidden', 'false'); };
+const closeAll = () => document.querySelectorAll('.sheet.show').forEach(s => { s.classList.remove('show'); s.setAttribute('aria-hidden', 'true'); });
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) closeAll(); }));
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hideCard(); stopPlacing(); } });
+
+/* ---------- 상태 ---------- */
+let view = null;
+let path = { id: PLAZA, name: '' }; // 지금 보고 있는 길
+let wishes = []; // {id, path, text, kind, x, z, at, local?}
+const mine = new Set(store.get('mine', []));
+const myPath = () => store.get('myPath', null);
+const local = () => store.get('local', []);
+const els = new Map(); // 소원 id → 화면의 불빛
+
+function setTitle() {
+  $('name').textContent = path.id === PLAZA ? '모두의 겨울 길' : path.name + '의 겨울 길';
+  const n = wishes.length;
+  $('tally').innerHTML = n ? `불빛 <b>${n}</b>개` : '아직 불빛이 없어요';
+  const ask = $('ask'), visiting = path.id !== PLAZA && myPath()?.id !== path.id;
+  ask.classList.toggle('show', visiting && !wishes.some(w => mine.has(w.id)));
+  $('askText').textContent = (path.name === '친구' ? '친구가' : path.name + '님이') + ' 이 길에 불빛 하나 두고 가 달래요.';
+}
+
+/* ---------- 화면의 불빛 ---------- */
+function draw() {
+  const keep = new Set(wishes.slice(-SHOWN).map(w => w.id));
+  for (const [id, el] of els) if (!keep.has(id)) { el.remove(); els.delete(id); }
+  for (const w of wishes) {
+    if (!keep.has(w.id) || els.has(w.id)) continue;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lamp';
+    b.setAttribute('aria-label', (KIND[w.kind] || '등불') + ': ' + w.text);
+    
+    b.addEventListener('click', e => { e.stopPropagation(); showCard(w); });
+    layer.append(b); els.set(w.id, b);
+  }
+  setTitle(); arrange(); place();
+}
+// 등불과 선물 상자는 장면 속 3D로 그린다. 단추는 그 위에 놓인 보이지 않는 누를 자리다
+function arrange() { view?.world?.()?.show(wishes.slice(-SHOWN)); }
+const v3 = new THREE.Vector3();
+function place() {
+  const world = view?.world?.(); if (!world) return;
+  const cam = world.camera, W = innerWidth, H = innerHeight;
+  for (const w of world.wishes) {
+    const el = els.get(w.id); if (!el) continue;
+    v3.set(w.x, w.y + .24, w.z).project(cam);
+    const off = v3.z > 1 || Math.abs(v3.x) > 1.05 || Math.abs(v3.y) > 1.05; el.hidden = off; if (off) continue;
+    const s = Math.max(1, Math.min(2.4, 33 / cam.position.distanceTo(v3.set(w.x, w.y, w.z)) * H / (2 * 33 * Math.tan(cam.fov * Math.PI / 360)) * .62 / 44)); // 당겨 보면 누를 자리도 커진다
+    v3.set(w.x, w.y + .24, w.z).project(cam);
+    el.style.transform = `translate(${((v3.x + 1) / 2 * W).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) scale(${s.toFixed(2)})`;
+  }
+}
+
+function showCard(w) {
+  $('cardWho').textContent = mine.has(w.id) ? '내가 두고 간 ' + (KIND[w.kind] || '등불') : '누군가 두고 간 ' + (KIND[w.kind] || '등불');
+  $('cardText').textContent = w.text;
+  $('cardWhen').textContent = ago(w.at) + (w.local ? ' · 이 기기에만 남아 있어요' : '');
+  shown = w; sure = 0; dress();
+  $('card').classList.add('show');
+  view?.world?.()?.mark(w.id);
+}
+const hideCard = () => $('card').classList.remove('show');
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#card,.lamp')) hideCard(); }, true);
+
+/* ---------- 불러오기 ---------- */
+let unsub = null, fresh = []; // fresh: 방금 둔 소원. 그 전에 읽기 시작한 목록이 늦게 와도 사라지지 않게 한다
+function listen() {
+  unsub?.(); unsub = null; wishes = []; for (const el of els.values()) el.remove(); els.clear();
+  const mix = list => {
+    fresh = fresh.filter(w => performance.now() - w.since < 15000);
+    const here = [...local(), ...fresh].filter(w => w.path === path.id);
+    wishes = [...list, ...here.filter(h => !list.some(w => w.id === h.id))].sort((a, b) => a.at - b.at);
+    draw();
+  };
+  if (!db.ready) { mix([]); return; }
+  const tidy = list => list.map(w => ({ id: w.id, path: path.id, text: clean(w.text), kind: w.kind === 'gift' ? 'gift' : 'lamp', x: +w.x, z: +w.z, at: +w.at || 0 })).filter(w => isFinite(w.x) && isFinite(w.z));
+  let had = false;
+  unsub = db.watch(path.id, r => {
+    had = true; if (r.name) path.name = r.name;
+    mix(tidy(r.wishes));
+  }, () => { if (!had) { mix([]); $('tally').textContent = '불빛을 아직 불러오지 못했어요'; } });
+}
+function go(hash) {
+  const id = /^p-[a-z0-9]{12,24}$/.test(hash) ? hash : PLAZA;
+  path = { id, name: '' };
+  if (id !== PLAZA) {
+    const known = myPath()?.id === id ? myPath().name : null;
+    path.name = known || '친구';
+  }
+  setTitle(); listen();
+}
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+/* ---------- 소원 쓰기와 두기 ---------- */
+const text = $('wishText'), pick = $('pick');
+const onText = () => { $('wishCount').textContent = text.value.length + ' / 40'; pick.disabled = !clean(text.value); };
+text.addEventListener('input', onText);
+$('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요. 짧게 한 줄이면 충분해요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; onText(); open('write'); setTimeout(() => text.focus(), 250); });
+$('askGo').addEventListener('click', () => $('leave').click());
+
+let placing = null; // {text, kind, tapped:[x,z], at}
+pick.addEventListener('click', () => {
+  const t = clean(text.value); if (!t) return;
+  view?.world?.()?.take(); placing = { text: t, kind: document.querySelector('[name=kind]:checked').value };
+  closeAll(); $('hint').classList.add('show'); $('bar').style.visibility = 'hidden';
+});
+function stopPlacing() { if (placing) view?.world?.()?.cancel(); placing = null; $('hint').classList.remove('show'); $('bar').style.visibility = ''; }
+$('unhint').addEventListener('click', stopPlacing);
+
+// 장면을 누르면 사람이 그 자리로 가서 불빛을 둔다. 가는 길에 다른 곳을 누르면 그쪽에 둔다
+function tapped(e) {
+  if (!placing) return;
+  const world = view?.world?.(); if (!world) return;
+  placing.at = performance.now(); $('hint').classList.remove('show');
+  const b = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), world.camera);
+  const o = ray.ray.origin, d = ray.ray.direction, k = -o.y / d.y; placing.tapped = k > 0 ? [o.x + d.x * k, o.z + d.z * k] : [0, 0];
+}
+function watch() {
+  if (!placing?.at) return;
+  const world = view?.world?.(); if (!world) return;
+  const put = world.take(), late = performance.now() - placing.at > 25000; // 걸어가 불빛을 둘 때까지 기다린다
+  if (!put && !late) return;
+  const [x, z] = put ? [put.x, put.z] : [Math.max(-world.field.x, Math.min(world.field.x, placing.tapped[0])), Math.max(-world.field.z, Math.min(world.field.z, placing.tapped[1]))];
+  const w = { path: path.id, text: placing.text, kind: placing.kind, x: +x.toFixed(3), z: +z.toFixed(3), at: Date.now() };
+  stopPlacing(); save(w);
+}
+async function save(w) {
+  let got = null, why = '';
+  if (db.ready) try { got = await db.leave(w); } catch (e) { why = WHY[e.why] || '불빛을 두지 못했어요. 잠시 뒤 다시 해 주세요'; }
+  if (why) { view?.world?.()?.undo(); arrange(); toast(why); return; } // 쓴 글은 그대로 두어 다시 해 볼 수 있게 한다
+  const n = got ? { ...w, id: got.id, text: got.text, at: got.at } : { ...w, id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), local: true };
+  mine.add(n.id); store.set('mine', [...mine].slice(-200));
+  text.value = ''; onText();
+  if (!got) store.set('local', [...local(), n].slice(-60));
+  if (got) fresh.push({ ...n, since: performance.now() });
+  if (n.path === path.id && !wishes.some(x => x.id === n.id)) { wishes.push(n); draw(); }
+  toast(got ? (KIND[w.kind] + '을 두고 왔어요').replace('상자을', '상자를') : '이 기기에만 남겨 두었어요');
+  setTitle();
+}
+
+/* ---------- 지우기와 신고 ---------- */
+// 내가 둔 소원과 내 길에 놓인 소원은 바로 지워지고, 남의 소원은 신고로 남는다
+let shown = null, sure = 0;
+const canErase = w => mine.has(w.id) || (path.id !== PLAZA && myPath()?.id === path.id);
+function dress() { $('cardDo').textContent = canErase(shown) ? (sure ? '정말 지우기' : '지우기') : (sure ? '신고 보내기' : '신고'); }
+$('cardDo').addEventListener('click', async () => {
+  const w = shown; if (!w) return;
+  if (!sure) { sure = 1; dress(); return; } // 한 번 더 눌러야 한다
+  hideCard();
+  let done = 'removed';
+  if (!w.local) try { done = await db.remove(w.id); } catch (e) { toast(WHY[e.why] ? '조금 뒤에 다시 해 주세요' : '지금은 할 수 없어요. 잠시 뒤 다시 해 주세요'); return; }
+  if (done === 'reported') { toast('신고했어요. 여러 사람이 신고하면 가려져요'); return; }
+  if (w.local) store.set('local', local().filter(x => x.id !== w.id));
+  fresh = fresh.filter(x => x.id !== w.id); wishes = wishes.filter(x => x.id !== w.id); draw(); toast('지웠어요');
+});
+
+/* ---------- 구경하기 ---------- */
+$('seeBtn').addEventListener('click', () => {
+  hideCard();
+  const ul = $('seeList'); ul.textContent = '';
+  $('seeH').textContent = path.id === PLAZA ? '남겨진 소원' : path.name + '님의 길에 남겨진 소원';
+  if (!wishes.length) { const p = document.createElement('li'); p.className = 'empty'; p.textContent = '아직 불빛이 없어요. 첫 불빛을 두고 가 보세요.'; ul.append(p); }
+  for (const w of [...wishes].reverse()) {
+    const li = document.createElement('li'), b = document.createElement('button'), q = document.createElement('q'), s = document.createElement('small'), d = document.createElement('div');
+    b.type = 'button'; b.innerHTML = icon(w.kind); q.textContent = w.text;
+    s.textContent = (mine.has(w.id) ? '내 소원 · ' : '') + ago(w.at) + (w.local ? ' · 이 기기에만' : '');
+    d.append(q, s); b.append(d); li.append(b); ul.append(li);
+    b.addEventListener('click', () => { closeAll(); showCard(w); });
+  }
+  open('see');
+});
+
+/* ---------- 친구에게 부탁하기 ---------- */
+const nameIn = $('pathName');
+nameIn.addEventListener('input', () => { $('makePath').disabled = !nameIn.value.trim(); });
+const linkOf = p => BASE + '#' + p.id;
+const message = p => `${p.name}의 겨울 길에 불빛 하나 두고 가 줘\n${linkOf(p)}`;
+function showShare() {
+  const p = myPath();
+  $('makeMine').hidden = !!p; $('haveMine').hidden = !p;
+  if (p) { $('shareLine').textContent = `"${p.name}의 겨울 길"이 생겼어요. 이 링크를 받은 친구가 소원을 두고 가면 내 길에 불빛이 하나씩 늘어요.`; $('linkText').value = linkOf(p); }
+  else $('makePath').disabled = !nameIn.value.trim();
+  open('share');
+}
+$('askBtn').addEventListener('click', () => { hideCard(); showShare(); });
+$('makePath').addEventListener('click', async () => {
+  const name = nameIn.value.trim().slice(0, 12); if (!name) return;
+  if (!db.ready) { toast('지금은 길을 만들 수 없어요'); return; }
+  $('makePath').disabled = true;
+  try { const p = await db.makePath(name); store.set('myPath', p); nameIn.value = ''; showShare(); }
+  catch (e) { toast(e.why === 'refused' ? '이 이름은 쓸 수 없어요' : '길을 만들지 못했어요. 잠시 뒤 다시 해 주세요'); $('makePath').disabled = false; }
+});
+$('copy').addEventListener('click', async () => {
+  const p = myPath(); if (!p) return;
+  try { await navigator.clipboard.writeText(message(p)); toast('메시지와 링크를 복사했어요'); }
+  catch { const i = $('linkText'); i.focus(); i.select(); toast('링크를 길게 눌러 복사해 주세요'); }
+});
+$('toMine').addEventListener('click', () => { closeAll(); location.hash = myPath().id; });
+
+/* ---------- 스토리용 장면 ---------- */
+let shotBlob = null, shotUrl = '';
+async function story() {
+  const world = view?.world?.(); if (!world) { toast('장면이 아직 준비 중이에요'); return; }
+  try { await document.fonts.load('700 64px "Gowun Batang"'); } catch {}
+  const out = document.createElement('canvas'); out.width = 1080; out.height = 1920; const g = out.getContext('2d');
+  world.photo(c => g.drawImage(c, 0, 0, 1080, 1920)); // 트리의 별과 사람이 함께 들어오는 구도로 새로 그린다
+  // 글자가 읽히도록 위아래를 살짝 어둡게
+  let sh2 = g.createLinearGradient(0, 0, 0, 520); sh2.addColorStop(0, 'rgba(36,22,58,.78)'); sh2.addColorStop(1, 'rgba(36,22,58,0)'); g.fillStyle = sh2; g.fillRect(0, 0, 1080, 520);
+  sh2 = g.createLinearGradient(0, 1600, 0, 1920); sh2.addColorStop(0, 'rgba(36,22,58,0)'); sh2.addColorStop(1, 'rgba(36,22,58,.55)'); g.fillStyle = sh2; g.fillRect(0, 1600, 1080, 320);
+  g.textAlign = 'center'; g.fillStyle = '#fff3e6'; g.shadowColor = 'rgba(30,16,50,.45)'; g.shadowBlur = 22;
+  g.font = '700 76px "Gowun Batang", serif'; g.fillText($('name').textContent, 540, 250);
+  g.font = '400 42px "Gowun Batang", serif'; g.fillStyle = '#ffd2a6';
+  g.fillText(wishes.length ? `불빛 ${wishes.length}개가 놓였어요` : '첫 불빛을 기다리는 중', 540, 330);
+  g.font = '400 34px "Gowun Batang", serif'; g.fillStyle = 'rgba(255,243,230,.85)';
+  g.fillText('두고 가는 저녁', 540, 1830);
+  shotBlob = await new Promise(r => out.toBlob(r, 'image/png'));
+  if (shotUrl) URL.revokeObjectURL(shotUrl);
+  shotUrl = shotBlob ? URL.createObjectURL(shotBlob) : out.toDataURL('image/png');
+  $('shotImg').src = shotUrl;
+  $('shotSub').textContent = '1080 × 1920 크기예요. 미리보기를 길게 눌러도 저장할 수 있어요.';
+  open('shot');
+}
+$('shotBtn').addEventListener('click', () => { hideCard(); story().catch(e => { console.error(e); toast('장면을 담지 못했어요'); }); });
+$('saveShot').addEventListener('click', async () => {
+  if (!shotBlob) return;
+  const name = '두고가는저녁_겨울길.png', file = new File([shotBlob], name, { type: 'image/png' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { // 휴대폰: 공유 창에서 사진에 저장하거나 바로 스토리에 올린다
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = shotUrl; a.download = name; a.click();
+});
+
+/* ---------- 장면 시작 ---------- */
+(async () => {
+  try {
+    const [{ start }, { makeSound }, { makeCarol }] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js')]), sound = makeSound(makeCarol);
+    view = start(canvas, {
+      seasons: ['winter'], first: 'winter',
+      onFrame: (dt, w, name) => sound?.frame(dt, w.ear, name),
+      onReady: e => { if (e) { canvas.remove(); return; } canvas.classList.add('on'); arrange(); place(); },
+    });
+    const btn = $('sound');
+    if (!sound) btn.remove(); else {
+      const show = () => btn.setAttribute('aria-pressed', sound.on);
+      try { if (localStorage.getItem('sound') === 'off') sound.set(false); } catch {} show();
+      for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, () => sound.wake(), { capture: true, passive: true });
+      btn.addEventListener('click', () => { sound.set(!sound.on); show(); try { localStorage.setItem('sound', sound.on ? 'on' : 'off'); } catch {} });
+      document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
+    }
+    // 손가락 하나로 끌면 들판을 옮겨 보고, 두 손가락으로 벌리고 오므리면 당기고 민다. 끌지 않고 누르면 그 자리로 간다
+    const fingers = new Map(); let from = null, dragged = 0, pinch = null;
+    const cam = () => view.world?.()?.cam;
+    canvas.addEventListener('pointerdown', e => {
+      fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {}
+      if (fingers.size === 1) { from = [e.clientX, e.clientY]; dragged = 0; } else dragged = 2;
+    });
+    canvas.addEventListener('pointermove', e => {
+      const was = fingers.get(e.pointerId); if (!was) return; const now = [e.clientX, e.clientY], c = cam(); fingers.set(e.pointerId, now); if (!c) return;
+      if (fingers.size >= 2) {
+        const [a, b2] = [...fingers.values()], mid = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2], gap = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+        if (pinch) { c.pan(mid[0] - pinch.mid[0], mid[1] - pinch.mid[1]); if (pinch.gap > 10) c.zoom(gap / pinch.gap, ...mid); }
+        pinch = { mid, gap }; return;
+      }
+      if (!dragged && Math.hypot(now[0] - from[0], now[1] - from[1]) > 9) { dragged = 1; c.pan(now[0] - from[0], now[1] - from[1]); return; }
+      if (dragged) c.pan(now[0] - was[0], now[1] - was[1]);
+    });
+    const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (!fingers.size && dragged) dragged = performance.now(); };
+    canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+    canvas.addEventListener('wheel', e => { e.preventDefault(); cam()?.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); }, { passive: false });
+    canvas.addEventListener('click', e => {
+      if (dragged > 2 && performance.now() - dragged < 400) return; // 끌거나 벌렸다 뗀 손은 걸음으로 치지 않는다
+      hideCard(); const w = view.world?.(); if (w) w.drop = placing ? placing.kind : false; tapped(e); view.tap(e); // 소원을 둘 때만 불빛을 내려놓는다
+    });
+    canvas.addEventListener('keydown', e => view.key(e));
+    const loop = () => { requestAnimationFrame(loop); place(); watch(); };
+    requestAnimationFrame(loop);
+  } catch (e) { console.error(e); canvas.remove(); } // WebGL이 안 되면 정지 그림 위에 불빛 목록만 쓴다
+})();
+
+/* ---------- 저장소 ---------- */
+go(location.hash.slice(1));

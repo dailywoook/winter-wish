@@ -1,0 +1,37 @@
+// 소원 저장소: Supabase 함수를 불러 소원을 읽고, 두고, 지운다
+import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
+
+const EVERY = 30000; // 다른 사람이 둔 불빛을 다시 살피는 간격
+export const ready = !!(SUPABASE_URL && SUPABASE_KEY);
+
+// 이 기기가 둔 소원을 지울 수 있게 해 주는 표식. 저장소에는 되돌릴 수 없게 바뀐 값만 남는다
+let mark = null;
+const device = () => {
+  if (mark) return mark;
+  try { mark = localStorage.getItem('device'); } catch {}
+  if (!/^[a-f0-9]{32}$/.test(mark || '')) { mark = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('device', mark); } catch {} }
+  return mark;
+};
+async function call(name, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout?.(12000) });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw Object.assign(new Error(body?.message || 'HTTP ' + r.status), { why: body?.code === 'P0001' ? body.message : 'offline' });
+  return body;
+}
+export const read = path => call('winter_read', { p_path: path });
+export const leave = w => call('winter_leave', { p_path: w.path, p_text: w.text, p_kind: w.kind, p_x: w.x, p_z: w.z, p_device: device() });
+export const makePath = name => call('winter_path', { p_name: name, p_device: device() });
+export const remove = id => call('winter_remove', { p_id: id, p_device: device() });
+
+// 길 하나를 지켜본다. 화면을 보고 있을 때만 다시 읽는다
+export function watch(path, got, failed) {
+  let live = true, timer = 0, busy = false;
+  const look = async () => {
+    clearTimeout(timer); if (!live || busy) return; busy = true;
+    try { if (!document.hidden) { const r = await read(path); if (live) got(r); } } catch (e) { if (live) failed(e); }
+    busy = false; if (live) timer = setTimeout(look, EVERY);
+  };
+  const back = () => { if (!document.hidden) look(); };
+  document.addEventListener('visibilitychange', back); look();
+  return () => { live = false; clearTimeout(timer); document.removeEventListener('visibilitychange', back); };
+}
