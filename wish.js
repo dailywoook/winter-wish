@@ -144,6 +144,9 @@ text.addEventListener('input', onText);
 $('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요. 짧게 한 줄이면 충분해요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; onText(); open('write'); setTimeout(() => text.focus(), 250); });
 $('askGo').addEventListener('click', () => $('leave').click());
 
+// 우표에는 고른 모양이 찍힌다
+document.querySelectorAll('[name=kind]').forEach(i => i.addEventListener('change', () => $('stampIcon').setAttribute('href', i.value === 'gift' ? '#giftShape' : '#lampShape')));
+
 let placing = null; // {text, kind, tapped:[x,z], at}
 pick.addEventListener('click', () => {
   const t = clean(text.value); if (!t) return;
