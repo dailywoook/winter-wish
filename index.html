@@ -88,8 +88,8 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .note{font-size:13px;color:var(--soft);margin:6px 2px 14px}
 #shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 /* 소원 쓰는 창: 화면 가운데에 놓이는 빈 크래프트지 편지지. --top과 --tall은 자판을 뺀 보이는 화면(wish.js) */
-#write{top:var(--top,0px);bottom:auto;height:var(--tall,100%);align-items:center;container-type:size;box-shadow:0 0 0 100vmax rgba(24,14,38,.36);animation:dim .3s ease-out;--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
-#write>div{position:relative;margin-bottom:68px;isolation:isolate;overflow:visible;color:var(--ink);width:calc(100% - 40px);max-width:420px;padding:24px;border-radius:0;animation:letter .3s ease-out;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#write{top:var(--top,0px);bottom:auto;height:var(--tall,100%);align-items:center;container-type:size;box-shadow:0 0 0 100vmax rgba(24,14,38,.36);animation:dim .3s ease-out;transition:top .25s ease-out,height .25s ease-out;--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
+#write>div{position:relative;max-height:none;margin-bottom:68px;isolation:isolate;overflow:visible;color:var(--ink);width:calc(100% - 40px);max-width:420px;padding:24px;border-radius:0;animation:letter .3s ease-out;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* 손으로 뜯은 종이: 그림자를 드리우는 속장, 밝은 섬유가 드러난 단면, 결이 있는 앞면. 단면과 앞면의 모양(--torn, --face)은 wish.js가 한 번만 만든다 */
 #write>div::before{content:"";position:absolute;inset:5px;z-index:-2;background:var(--kraft);box-shadow:0 1px 5px 3px rgba(40,22,30,.34),0 16px 38px 2px rgba(20,10,30,.36)}
 #paper,#paper::before{position:absolute;inset:0;z-index:-1}
@@ -113,38 +113,39 @@ body:has(#write.show) #bar{visibility:hidden}
 #send[aria-disabled=true]{opacity:.55}
 #send:active{background:rgba(255,255,255,.16)}
 #send:focus-visible{outline:2px solid #fff;outline-offset:3px}
-/* 자판이 올라온 낮은 화면에서만 편지지를 줄인다 */
-@container(max-height:371px){#write>div{margin-bottom:58px;padding:16px 20px 12px}#write textarea{height:136px;margin-top:0;width:calc(100% - 58px)}#stamp{right:18px;top:14px;width:44px;height:52px}#send{top:calc(100% + 8px);height:46px}}
-@container(max-height:255px){#write>div{padding:12px 20px 8px}#write textarea{height:102px}#write .count{margin:0 2px}}
-@container(max-height:205px){#write textarea{height:68px}#send{height:42px}}
+/* 자판이 올라와도 편지지의 높이는 그대로 둔다. 자리가 모자라면 단추를 바짝 붙이고, 그래도 모자라면 글줄과 단추가 보이도록 편지지를 위로 올린다. 가로로 눕힌 휴대폰처럼 아주 낮을 때만 줄 수를 줄인다 */
+@container(max-height:371px){#write>div{margin-bottom:54px}#send{top:calc(100% + 6px);height:44px}}
+@container(max-height:350px){#write>div{align-self:flex-end}}
+@container(max-height:239px){#write>div{padding:12px 20px 8px}#write textarea{height:102px;margin-top:0;width:calc(100% - 58px)}#write .count{margin:0 2px}#stamp{right:18px;top:12px;width:44px;height:52px}}
+@container(max-height:195px){#write textarea{height:68px}#send{height:40px}}
 @media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
 /* 친구 길에서는 길 이름이 보인다. 좁은 화면에서는 단추 아래 줄로 내려간다 */
 .named{--under:86px}
 @media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
 </style>
-<!-- 파일을 고치면 아래의 v=12를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=13를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=12",
-"./carol.js":"./carol.js?v=12",
-"./coat.js":"./coat.js?v=12",
-"./config.js":"./config.js?v=12",
-"./deer.js":"./deer.js?v=12",
-"./evening.js":"./evening.js?v=12",
-"./gaze.js":"./gaze.js?v=12",
-"./main.js":"./main.js?v=12",
-"./orbit.js":"./orbit.js?v=12",
-"./pace.js":"./pace.js?v=12",
-"./paint.js":"./paint.js?v=12",
-"./particles.js":"./particles.js?v=12",
-"./person.js":"./person.js?v=12",
-"./props.js":"./props.js?v=12",
-"./sound.js":"./sound.js?v=12",
-"./store.js":"./store.js?v=12",
-"./village.js":"./village.js?v=12",
-"./winter.js":"./winter.js?v=12"}}</script>
+"./animals.js":"./animals.js?v=13",
+"./carol.js":"./carol.js?v=13",
+"./coat.js":"./coat.js?v=13",
+"./config.js":"./config.js?v=13",
+"./deer.js":"./deer.js?v=13",
+"./evening.js":"./evening.js?v=13",
+"./gaze.js":"./gaze.js?v=13",
+"./main.js":"./main.js?v=13",
+"./orbit.js":"./orbit.js?v=13",
+"./pace.js":"./pace.js?v=13",
+"./paint.js":"./paint.js?v=13",
+"./particles.js":"./particles.js?v=13",
+"./person.js":"./person.js?v=13",
+"./props.js":"./props.js?v=13",
+"./sound.js":"./sound.js?v=13",
+"./store.js":"./store.js?v=13",
+"./village.js":"./village.js?v=13",
+"./winter.js":"./winter.js?v=13"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=12">
-<link rel="modulepreload" href="./winter.js?v=12">
+<link rel="modulepreload" href="./main.js?v=13">
+<link rel="modulepreload" href="./winter.js?v=13">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -226,6 +227,6 @@ body:has(#write.show) #bar{visibility:hidden}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=12" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=13" onerror="lift()"></script>
 </body>
 </html>

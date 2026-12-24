@@ -14,7 +14,7 @@ create table if not exists winter.paths (
 create table if not exists winter.wishes (
   id uuid primary key default gen_random_uuid(),
   path text not null,             -- 'everyone' 또는 winter.paths의 id
-  text text not null check (char_length(text) between 1 and 40),
+  text text not null check (char_length(text) between 1 and 200),
   kind text not null check (kind in ('lamp', 'gift')),
   x real not null check (x between -15.7 and 15.7),
   z real not null check (z between -10.3 and 10.3),
@@ -75,7 +75,7 @@ $$;
 create or replace function public.winter_leave(p_path text, p_text text, p_kind text, p_x real, p_z real, p_device text) returns json language plpgsql volatile security definer set search_path = '' as $$
 declare v text := winter.visitor(); d text := winter.device(p_device); t text := btrim(regexp_replace(coalesce(p_text, ''), '[[:space:][:cntrl:]]+', ' ', 'g')); w winter.wishes;
 begin
-  if char_length(t) not between 1 and 40 then raise exception 'bad_text' using errcode = 'P0001'; end if;
+  if char_length(t) not between 1 and 200 then raise exception 'bad_text' using errcode = 'P0001'; end if;
   if winter.refuse(t) then raise exception 'refused' using errcode = 'P0001'; end if;
   if p_path <> 'everyone' and not exists (select 1 from winter.paths where id = p_path) then raise exception 'no_path' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtext(v));

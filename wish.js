@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as db from './store.js';
 
 const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
-const PLAZA = 'everyone', SHOWN = 40, LONG = 40; // LONG: 소원 글자 수. db/schema.sql의 두 곳과 함께 바꾼다
+const PLAZA = 'everyone', SHOWN = 40, LONG = 200; // LONG: 소원 글자 수. db/schema.sql의 두 곳과 함께 바꾼다
 const $ = id => document.getElementById(id);
 const canvas = $('view'), layer = $('lamps');
 
@@ -139,7 +139,7 @@ addEventListener('hashchange', () => go(location.hash.slice(1)));
 
 /* ---------- 소원 쓰기와 두기 ---------- */
 const text = $('wishText'); text.maxLength = LONG;
-const onText = () => { $('wishCount').textContent = text.value.length + ' / ' + LONG; $('wishCount').classList.toggle('near', text.value.length >= LONG - 10); $('send').setAttribute('aria-disabled', !clean(text.value)); };
+const onText = () => { $('wishCount').textContent = text.value.length + ' / ' + LONG; $('wishCount').classList.toggle('near', text.value.length >= LONG - 20); $('send').setAttribute('aria-disabled', !clean(text.value)); };
 text.addEventListener('input', onText);
 // 자판이 올라오면 남은 화면의 가운데로 편지지를 옮긴다(아이폰은 자판이 떠도 화면 높이를 줄이지 않는다)
 const eye = window.visualViewport;
