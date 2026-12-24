@@ -919,9 +919,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     let size = tall / view.zoom;
     const o = photo ? 1 : smooth(0, 1, intro); if (o > 0) { const v = photo ? overview(.5, -.5) : overview(wide ? .62 : .66, wide ? -.55 : -.42); cen.x = mix(cen.x, v.x, o); cen.z = mix(cen.z, v.z, o); size = size * (v.size / size) ** o; }
     post.uniforms.bs.value = max(.55, min(1, HH / size / 85)); // 당겨 볼수록 붓 자국도 화면에 맞춘다
-    aim(camera, { me, x: cen.x, y: surface(cen.x, cen.z) + .4, z: cen.z - 1.4, yaw, pitch: pit, high: size, shift, dt, fresh });
+    aim(camera, { me, x: cen.x, y: surface(cen.x, cen.z) + .4, z: cen.z - 1.4, yaw, pitch: pit, high: size, shift, dt, fresh, pan: [view.px, view.pz], free: 1 - o });
     sun.target.position.set(cen.x, 0, cen.z); sun.position.set(cen.x, 0, cen.z).add(evening.sun); sun.target.updateMatrixWorld();
-    post.uniforms.f.value = camera.position.distanceTo(R.position); iu.t.value = time;
+    post.uniforms.f.value = mix(camera.position.distanceTo(R.position), 33, smooth(1, 4, hypot(view.px, view.pz))); /* 멀리 옮겨 보면 보고 있는 곳에 초점을 맞춘다 */ iu.t.value = time;
 
     sparkle.value = time; lamps.value[SLOTS + 1].set(FIR[0], ground(...FIR) + 2.4, FIR[1] + 3.2, 2.2 + .2 * sin(time * 2.1) + .14 * sin(time * 3.7)); // 전나무 전구의 빛이 눈에 번진다
     { const far = homes.map(h => [hypot(h.x - cen.x, h.z - cen.z), h]).sort((a, b) => a[0] - b[0]); // 가까운 두 집의 불빛이 문 앞의 눈을 비춘다
@@ -956,7 +956,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     return k > 0 ? [o.x + d.x * k, o.z + d.z * k] : null;
   };
   // 손으로 옮긴 화면은 사람에게 다음 걸음을 시킬 때 그 자리에서부터 다시 사람을 따라간다
-  const home = () => { seek = null; hurry = true; look.x += view.px; look.z += view.pz; view.px = view.pz = 0; };
+  const home = () => { seek = null; hurry = true; look.x += view.px; look.z += view.pz; aim.move(view.px, view.pz); view.px = view.pz = 0; };
   const keep = () => {
     const cx = look.x + view.px, cz = look.z + view.pz, X = FIELD.x + 2, Z = FIELD.z + 3;
     view.px += max(-X, min(X, cx)) - cx; view.pz += max(-Z, min(Z, cz)) - cz; stir = true; if (still()) draw(.03);
@@ -966,7 +966,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     show(x, z) { hurry = true; seek = { x, z: z + .6 }; if (still()) { stir = true; draw(.03); } }, // 고른 소원 쪽으로 천천히 옮겨 본다
     pan(dx, dy) { seek = null; hurry = true; // 손가락을 따라 들판이 움직인다
       side.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(); fore.setFromMatrixColumn(camera.matrixWorld, 1).setY(0).normalize();
-      const w = tall / view.zoom / max(1, HH), s = 1 / sin(max(.35, pitch));
+      const w = tall / view.zoom / max(1, HH), s = 1 / max(.34, camera.matrixWorld.elements[9]);
       view.px += -side.x * dx * w + fore.x * dy * w * s; view.pz += -side.z * dx * w + fore.z * dy * w * s; keep();
     },
     zoom(f, sx, sy) { seek = null; hurry = true; // 손가락 사이, 또는 휠 아래의 자리를 붙든 채로 당기고 민다

@@ -326,25 +326,31 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
       btn.addEventListener('click', () => { sound.set(!sound.on); show(); try { localStorage.setItem('sound', sound.on ? 'on' : 'off'); } catch {} });
       document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
     }
-    // 손가락 하나로 끌면 들판을 옮겨 보고, 두 손가락으로 벌리고 오므리면 당기고 민다. 끌지 않고 누르면 그 자리로 간다
-    const fingers = new Map(); let from = null, dragged = 0, pinch = null;
-    const cam = () => view.world?.()?.cam;
+    // 손가락 하나로 끌면 들판을 옮겨 본다. 두 손가락은 함께 밀거나 비틀면 각도를 돌리고, 벌리고 오므리면 당기고 민다. 마우스는 오른쪽 단추로 돌린다. 끌지 않고 누르면 그 자리로 간다
+    const fingers = new Map(); let from = null, dragged = 0, two = null;
+    const cam = () => view.world?.()?.cam, turnBy = (dx, dy, twist = 0) => view.look(twist - dx * .0062, dy * .005, 1);
     canvas.addEventListener('pointerdown', e => {
       fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {}
-      if (fingers.size === 1) { from = [e.clientX, e.clientY]; dragged = 0; } else dragged = 2;
+      if (fingers.size === 1) { from = [e.clientX, e.clientY]; dragged = 0; } else { dragged = 2; two = null; }
     });
     canvas.addEventListener('pointermove', e => {
       const was = fingers.get(e.pointerId); if (!was) return; const now = [e.clientX, e.clientY], c = cam(); fingers.set(e.pointerId, now); if (!c) return;
       if (fingers.size >= 2) {
-        const [a, b2] = [...fingers.values()], mid = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2], gap = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
-        if (pinch) { c.pan(mid[0] - pinch.mid[0], mid[1] - pinch.mid[1]); if (pinch.gap > 10) c.zoom(gap / pinch.gap, ...mid); }
-        pinch = { mid, gap }; return;
+        const [a, b2] = [...fingers.values()], x = (a[0] + b2[0]) / 2, y = (a[1] + b2[1]) / 2, gap = Math.max(1, Math.hypot(a[0] - b2[0], a[1] - b2[1])), lean = Math.atan2(b2[1] - a[1], b2[0] - a[0]);
+        if (!two) { two = { x, y, gap, lean, x0: x, y0: y, gap0: gap, spun: 0, turning: false, pinching: false }; return; }
+        const twist = Math.atan2(Math.sin(lean - two.lean), Math.cos(lean - two.lean)); two.spun += twist;
+        // 조금 움직인 것만으로는 돌거나 커지지 않게 해, 확대하다가 각도가 틀어지지 않는다
+        if (!two.turning && (Math.hypot(x - two.x0, y - two.y0) > 12 || Math.abs(two.spun) > .14)) two.turning = true; else if (two.turning) turnBy(x - two.x, y - two.y, twist);
+        if (!two.pinching && Math.abs(Math.log(gap / two.gap0)) > .09) two.pinching = true; else if (two.pinching) c.zoom(gap / two.gap, x, y);
+        Object.assign(two, { x, y, gap, lean }); return;
       }
-      if (!dragged && Math.hypot(now[0] - from[0], now[1] - from[1]) > 9) { dragged = 1; c.pan(now[0] - from[0], now[1] - from[1]); return; }
-      if (dragged) c.pan(now[0] - was[0], now[1] - was[1]);
+      if (dragged === 2) return; // 두 손가락 가운데 하나만 뗀 뒤에는 남은 손가락을 따르지 않는다
+      const first = !dragged; if (first && Math.hypot(now[0] - from[0], now[1] - from[1]) <= 9) return; dragged = 1;
+      const [dx, dy] = first ? [now[0] - from[0], now[1] - from[1]] : [now[0] - was[0], now[1] - was[1]];
+      if (e.buttons & 2) turnBy(dx, dy); else c.pan(dx, dy);
     });
-    const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (!fingers.size && dragged) dragged = performance.now(); };
-    canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+    const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) two = null; if (!fingers.size && dragged) dragged = performance.now(); };
+    canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift); canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => { e.preventDefault(); cam()?.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); }, { passive: false });
     canvas.addEventListener('click', e => {
       if (dragged > 2 && performance.now() - dragged < 400) return; // 끌거나 벌렸다 뗀 손은 걸음으로 치지 않는다
