@@ -42,7 +42,8 @@ const local = () => store.get('local', []);
 const els = new Map(); // 소원 id → 화면의 불빛
 
 function setTitle() {
-  $('name').textContent = path.id === PLAZA ? '모두의 겨울 길' : path.name + '의 겨울 길';
+  const named = path.id !== PLAZA; // 길 이름은 친구 길에서만 보인다
+  $('title').hidden = !named; document.body.classList.toggle('named', named); $('name').textContent = named ? path.name + '의 겨울 길' : '';
   const n = wishes.length;
   $('tally').innerHTML = n ? `불빛 <b>${n}</b>개` : '아직 불빛이 없어요';
   const ask = $('ask'), visiting = path.id !== PLAZA && myPath()?.id !== path.id;
@@ -205,7 +206,8 @@ $('seeBtn').addEventListener('click', () => {
   hideCard();
   const ul = $('seeList'); ul.textContent = '';
   $('seeH').textContent = path.id === PLAZA ? '남겨진 소원' : path.name + '님의 길에 남겨진 소원';
-  if (!wishes.length) { const p = document.createElement('li'); p.className = 'empty'; p.textContent = '아직 불빛이 없어요. 첫 불빛을 두고 가 보세요.'; ul.append(p); }
+  $('seeSub').textContent = (wishes.length ? `불빛 ${wishes.length}개 · ` : '') + '누가 썼는지는 보이지 않아요.';
+  if (!wishes.length) { const p = document.createElement('li'); p.className = 'empty'; p.textContent = /중$|못했/.test($('tally').textContent) ? $('tally').textContent : '아직 불빛이 없어요. 첫 불빛을 두고 가 보세요.'; ul.append(p); }
   for (const w of [...wishes].reverse()) {
     const li = document.createElement('li'), b = document.createElement('button'), q = document.createElement('q'), s = document.createElement('small'), d = document.createElement('div');
     b.type = 'button'; b.innerHTML = icon(w.kind); q.textContent = w.text;
@@ -254,11 +256,11 @@ async function story() {
   let sh2 = g.createLinearGradient(0, 0, 0, 520); sh2.addColorStop(0, 'rgba(36,22,58,.78)'); sh2.addColorStop(1, 'rgba(36,22,58,0)'); g.fillStyle = sh2; g.fillRect(0, 0, 1080, 520);
   sh2 = g.createLinearGradient(0, 1600, 0, 1920); sh2.addColorStop(0, 'rgba(36,22,58,0)'); sh2.addColorStop(1, 'rgba(36,22,58,.55)'); g.fillStyle = sh2; g.fillRect(0, 1600, 1080, 320);
   g.textAlign = 'center'; g.fillStyle = '#fff3e6'; g.shadowColor = 'rgba(30,16,50,.45)'; g.shadowBlur = 22;
-  g.font = '700 76px "Gowun Batang", serif'; g.fillText($('name').textContent, 540, 250);
+  g.font = '700 76px "Gowun Batang", serif'; g.fillText(path.id === PLAZA ? '두고 가는 저녁' : $('name').textContent, 540, 250);
   g.font = '400 42px "Gowun Batang", serif'; g.fillStyle = '#ffd2a6';
   g.fillText(wishes.length ? `불빛 ${wishes.length}개가 놓였어요` : '첫 불빛을 기다리는 중', 540, 330);
   g.font = '400 34px "Gowun Batang", serif'; g.fillStyle = 'rgba(255,243,230,.85)';
-  g.fillText('두고 가는 저녁', 540, 1830);
+  if (path.id !== PLAZA) g.fillText('두고 가는 저녁', 540, 1830);
   shotBlob = await new Promise(r => out.toBlob(r, 'image/png'));
   if (shotUrl) URL.revokeObjectURL(shotUrl);
   shotUrl = shotBlob ? URL.createObjectURL(shotBlob) : out.toDataURL('image/png');

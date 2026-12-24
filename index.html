@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--plum:rgba(52,36,78,.56);--thick:rgba(48,33,74,.8);--deep:#2a2040;--ink:#fff3e6;--soft:#e7d7ee;--warm:#ffb878;--glow:#ff9c50;--rose:#f2a6b8}
+:root{color-scheme:dark;--under:70px;--plum:rgba(52,36,78,.56);--thick:rgba(48,33,74,.8);--deep:#2a2040;--ink:#fff3e6;--soft:#e7d7ee;--warm:#ffb878;--glow:#ff9c50;--rose:#f2a6b8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;word-break:keep-all;background:#6f5a86;color:var(--ink);font:16px/1.5 "Gowun Batang",ui-serif,serif;-webkit-text-size-adjust:100%}
 body{background:linear-gradient(#b48bb4,#a585bd 45%,#e9e1f1 46%,#d6cbe6)} /* 장면이 뜨기 전: 저녁 하늘과 눈밭 */
@@ -32,6 +32,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor
 #card,#toast,#hint,#ask{background:var(--thick)}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
 #title{pointer-events:auto;padding:9px 16px 10px;border-radius:22px}
+#title[hidden]{display:none}
 #title h1{margin:0;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #title p{margin:1px 0 0;font-size:13px;color:var(--soft)}
 #title b{color:var(--warm);font-weight:700}
@@ -39,18 +40,17 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor
 .tool{pointer-events:auto;width:44px;height:44px;padding:0;border:0;border-radius:22px;display:grid;place-items:center}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .wave{display:none}
-#ask{position:fixed;left:16px;right:16px;top:calc(84px + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;padding:14px 16px;border-radius:20px;display:none;gap:10px;align-items:center}
+#ask{position:fixed;left:16px;right:16px;top:calc(var(--under) + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;padding:14px 16px;border-radius:20px;display:none;gap:10px;align-items:center}
 #ask.show{display:flex}
 #ask p{margin:0;flex:1;font-size:15px;line-height:1.4}
-#ask button{flex:none;height:44px;padding:0 16px;border:0;border-radius:22px;background:linear-gradient(#ffc48d,#ff9c50);color:#3b2033;font-weight:700;font-size:15px}
-#bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:center;gap:10px;padding:0 12px;pointer-events:none}
+#ask button{flex:none;height:44px;padding:0 16px;border:0;border-radius:22px;background:#ffdf5c;color:#2f1c30;font-weight:700;font-size:15px}
+#bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:center;gap:10px;padding:0 16px;pointer-events:none}
 #bar>*{pointer-events:auto}
-.round{width:50px;height:50px;border:0;border-radius:25px;display:grid;place-items:center;flex:none}
-.round span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#leave{height:52px;padding:0 24px;border:0;border-radius:26px;background:linear-gradient(#ffc48d,#ff9c50);color:#3b2033;font-weight:700;font-size:17px;box-shadow:0 0 0 1px rgba(255,230,200,.4),0 6px 24px rgba(255,140,60,.45);display:flex;align-items:center;gap:8px;white-space:nowrap}
-#leave svg{stroke:#3b2033}
+#leave{flex:1;max-width:480px;height:56px;padding:0 24px;border:0;border-radius:28px;background:rgba(255,212,44,.58);-webkit-backdrop-filter:blur(12px) sepia(.6) brightness(1.45);backdrop-filter:blur(12px) sepia(.6) brightness(1.45);color:#21101f;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 1px rgba(255,244,196,.55),0 6px 22px rgba(60,36,80,.22);display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#leave:active{background:rgba(255,212,44,.8)}
+#leave svg{stroke:#21101f}
 :focus-visible{outline:2px solid #ffc98a;outline-offset:2px}
-#hint{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:10px 8px 10px 18px;border-radius:24px;display:none;align-items:center;gap:6px;white-space:nowrap;font-size:15px}
+#hint{position:fixed;left:50%;top:calc(var(--under) + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:10px 8px 10px 18px;border-radius:24px;display:none;align-items:center;gap:6px;white-space:nowrap;font-size:15px}
 #hint.show{display:flex}
 #hint button{border:0;background:none;padding:8px 12px;border-radius:16px;color:var(--soft);font-size:14px}
 #lamps{position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -98,7 +98,9 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#veil svg{opacity:.9}}
 @media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.kinds{margin-bottom:10px}.kinds label{padding:4px 12px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
-@media(max-width:360px){#top{gap:6px;padding-left:12px;padding-right:12px}#tools{gap:4px}#title{padding-left:13px;padding-right:13px}}
+/* 친구 길에서는 길 이름이 보인다. 좁은 화면에서는 단추 아래 줄로 내려간다 */
+.named{--under:86px}
+@media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
@@ -110,8 +112,9 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 <div id="lamps"></div>
 
 <header id="top">
-  <div id="title" class="glass"><h1 id="name">모두의 겨울 길</h1><p id="tally">불빛을 불러오는 중</p></div>
+  <div id="title" class="glass" hidden><h1 id="name"></h1><p id="tally">불빛을 불러오는 중</p></div>
   <div id="tools">
+  <button id="seeBtn" class="tool glass" type="button" aria-label="남겨진 소원 구경하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
   <button id="askBtn" class="tool glass" type="button" aria-label="친구에게 불빛 부탁하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.3 7.6 12 13.2l7.7-5.6"/></svg></button>
   <button id="shotBtn" class="tool glass" type="button" aria-label="스토리용 장면 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg></button>
   <button id="sound" class="tool glass" type="button" aria-label="소리" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5Z"/><path class="wave" d="M15 9.3c1.5 1.6 1.5 3.8 0 5.4M17.7 6.8c3 3 3 7.4 0 10.4"/><path class="off" d="M15.3 9.7l4.6 4.6M19.9 9.7l-4.6 4.6"/></svg></button>
@@ -125,7 +128,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 <div id="card" class="glass" role="dialog" aria-label="두고 간 소원"><small id="cardWho">누군가 두고 간 등불</small><q id="cardText"></q><div class="foot"><small id="cardWhen"></small><button id="cardDo" type="button">신고</button></div></div>
 
 <nav id="bar">
-  <button id="seeBtn" class="round glass" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>남겨진 소원 구경하기</span></button>
   <button id="leave" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6M10 4v2M14 4v2M7.5 8.5C7.5 7 9 6 12 6s4.5 1 4.5 2.5v7c0 1.5-1.5 2.5-4.5 2.5s-4.5-1-4.5-2.5ZM10 18v2h4v-2"/></svg>소원 두고 가기</button>
 </nav>
 
@@ -187,6 +189,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=2" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=3" onerror="lift()"></script>
 </body>
 </html>
