@@ -345,8 +345,9 @@ const edge = makeEdge(canvas);
       btn.addEventListener('click', () => { sound.set(!sound.on); show(); try { localStorage.setItem('sound', sound.on ? 'on' : 'off'); } catch {} });
       document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
     }
-    // 손가락 하나로 끌면 들판을 옮겨 본다. 두 손가락은 함께 밀거나 비틀면 각도를 돌리고, 벌리고 오므리면 당기고 민다. 마우스는 오른쪽 단추로 돌린다. 끌지 않고 누르면 그 자리로 간다
-    const fingers = new Map(); let from = null, dragged = 0, two = null;
+    // 손가락 하나는 걷기만 한다. 두 손가락은 함께 밀면 들판을 옮기고, 비틀면 각도를 돌리고, 벌리고 오므리면 당기고 민다. 마우스는 끌어서 옮기고 오른쪽 단추로 돌린다
+    const fingers = new Map(); let from = null, dragged = 0, two = null, told = store.get('twoFingers', false);
+    const tell = () => { if (told) return; told = true; store.set('twoFingers', true); toast('화면은 두 손가락으로 옮겨요'); }; // 한 손가락으로 끌어 본 사람에게 한 번만 알려 준다
     const cam = () => view.world?.()?.cam, turnBy = (dx, dy, twist = 0) => view.look(twist - dx * .0062, dy * .005, 1);
     canvas.addEventListener('pointerdown', e => {
       fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -356,15 +357,17 @@ const edge = makeEdge(canvas);
       const was = fingers.get(e.pointerId); if (!was) return; const now = [e.clientX, e.clientY], c = cam(); fingers.set(e.pointerId, now); if (!c) return;
       if (fingers.size >= 2) {
         const [a, b2] = [...fingers.values()], x = (a[0] + b2[0]) / 2, y = (a[1] + b2[1]) / 2, gap = Math.max(1, Math.hypot(a[0] - b2[0], a[1] - b2[1])), lean = Math.atan2(b2[1] - a[1], b2[0] - a[0]);
-        if (!two) { two = { x, y, gap, lean, x0: x, y0: y, gap0: gap, spun: 0, turning: false, pinching: false }; return; }
+        if (!two) { two = { x, y, gap, lean, x0: x, y0: y, gap0: gap, spun: 0, moving: false, turning: false, pinching: false }; return; }
         const twist = Math.atan2(Math.sin(lean - two.lean), Math.cos(lean - two.lean)); two.spun += twist;
-        // 조금 움직인 것만으로는 돌거나 커지지 않게 해, 확대하다가 각도가 틀어지지 않는다
-        if (!two.turning && (Math.hypot(x - two.x0, y - two.y0) > 12 || Math.abs(two.spun) > .14)) two.turning = true; else if (two.turning) turnBy(x - two.x, y - two.y, twist);
+        // 옮기기, 돌리기, 확대는 저마다 어느 만큼 움직인 뒤에 시작한다. 확대하다가 각도가 틀어지거나, 옮기다가 돌아가지 않는다
+        if (!two.moving && Math.hypot(x - two.x0, y - two.y0) > 8) two.moving = true; else if (two.moving) c.pan(x - two.x, y - two.y);
+        if (!two.turning && Math.abs(two.spun) > .2) two.turning = true; else if (two.turning) turnBy(0, 0, twist);
         if (!two.pinching && Math.abs(Math.log(gap / two.gap0)) > .09) two.pinching = true; else if (two.pinching) c.zoom(gap / two.gap, x, y);
         Object.assign(two, { x, y, gap, lean }); return;
       }
       if (dragged === 2) return; // 두 손가락 가운데 하나만 뗀 뒤에는 남은 손가락을 따르지 않는다
-      const first = !dragged; if (first && Math.hypot(now[0] - from[0], now[1] - from[1]) <= 9) return; dragged = 1;
+      const mouse = e.pointerType === 'mouse', first = !dragged; if (first && Math.hypot(now[0] - from[0], now[1] - from[1]) <= (mouse ? 9 : 14)) return; dragged = 1;
+      if (!mouse) { if (Math.hypot(now[0] - from[0], now[1] - from[1]) > 40) tell(); return; } // 손가락 하나로 끈 것은 걸음으로도 옮기기로도 치지 않는다
       const [dx, dy] = first ? [now[0] - from[0], now[1] - from[1]] : [now[0] - was[0], now[1] - was[1]];
       if (e.buttons & 2) turnBy(dx, dy); else c.pan(dx, dy);
     });
