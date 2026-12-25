@@ -2,14 +2,11 @@
 // 반대로 띠의 색을 먼저 정하고(index.html 머리의 띠 스크립트) 풍경과 창이 모두 그 색에서 번져 나오게 한다. 어느 버전에서나 똑같이 이어진다
 // 색은 시각에 따라서만 바뀐다. 아이폰이 아닌 화면에서는 ?edge=band로 본다
 export function makeEdge() {
-  let shown = null, jumped = false, at = 0;
+  let shown = null, at = 0;
   return {
     frame(hour) {
       const t = performance.now(); if (t - at < 100) return; at = t;
-      const d = shown == null ? 0 : Math.abs(hour - shown); if (d > .3) jumped = true;
-      if (shown == null || d > .02) { shown = hour; self.paintBand(hour); }
-      // 시간을 바꾸면 Safari가 띠의 색을 다시 읽도록 띠를 새것으로 바꿔 끼운다
-      else if (jumped) { jumped = false; for (const id of ['edge', 'sill']) { const old = document.getElementById(id); old?.replaceWith(old.cloneNode()); } }
+      if (shown == null || Math.abs(hour - shown) > .02) { shown = hour; self.paintBand(hour); }
     },
   };
 }
