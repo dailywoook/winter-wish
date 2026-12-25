@@ -352,7 +352,7 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 const edge = makeEdge();
 // 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
-const HOME = [-.7, 1.2, 1.1], KEEPER = 'painter'; let keeper = null, plate = null; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
+const HOME = [.7, .8, .9], KEEPER = 'explorer'; let keeper = null, plate = null; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
 const FRIEND = new URLSearchParams(location.search).get('friend') === '1'; let friend = null; // 시험용: 내 화면에만 나타나는 친구. 이때는 다른 사람과 잇지 않는다
 function gather(world) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -374,7 +374,7 @@ function gather(world) {
 function hangPlate(world) {
   const g = world?.guests.all.find(g => g.npc); if (!plate || !g) return; const cam = world.camera, H = canvas.clientHeight;
   world.guests.above(g, v3); const d = cam.position.distanceTo(v3); v3.project(cam); const off = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (plate.hidden !== off) plate.hidden = off; if (off) return;
-  const k = Math.max(.82, Math.min(1.5, H / (d * Math.tan(cam.fov * Math.PI / 360)) / 62)), to = `translate(${((v3.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;
+  const k = Math.max(.82, Math.min(1.5, H / (d * Math.tan(cam.fov * Math.PI / 360)) / 72)), to = `translate(${((v3.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;
 }
 // 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 0.6초마다 그 자리의 색을 읽는다
 const legible = (() => {

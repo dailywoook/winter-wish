@@ -7,8 +7,7 @@ function horn(list, seg = 22, round = 16) {
   for (let i = 0; i <= seg; i++) { curve.getPointAt(i / seg, c); radius.getPoint(curve.getUtoTmapping(i / seg), r); for (let j = 0; j <= round; j++) { const k = i * (round + 1) + j; v.fromBufferAttribute(at, k).sub(c).multiplyScalar(Math.max(.001, r.y)).add(c); at.setXYZ(k, v.x, v.y, v.z); } }
   g.computeVertexNormals(); return g;
 }
-const lathe = list => new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), 30), ring = (r, t) => new THREE.TorusGeometry(r, t, 10, 30).rotateX(PI / 2);
-const bare = P => { for (const m of [...P.lantern.children]) { m.removeFromParent(); m.geometry.dispose(); } };
+const lathe = list => new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), 30);
 
 // 치마처럼 퍼지는 코트를 허리 아래에서 짧게 끊어 재킷으로 만들고, 어깨를 넓히고, 바지를 입힌다
 function jacket(P, on, pants, hem = .7, wide = 1.12) {
@@ -27,27 +26,6 @@ function jacket(P, on, pants, hem = .7, wide = 1.12) {
 const slab = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 export const KEEPERS = {
-  // 나무꾼: 비니와 갈색 수염, 붉은 재킷, 등에 멘 작은 전나무
-  woodsman: { look: ['woodsman', '#b23a34', '#5a3826', '#5a3424', true], size: 1.09, tall: 1.94, dress(P, on) {
-    jacket(P, on, '#39435e');
-    on(P.head, horn([[0, .045, -.012, .001], [0, .05, -.012, .172], [0, .13, -.02, .168], [0, .21, -.03, .12], [0, .255, -.035, .05], [0, .265, -.035, .001]]), '#2f5a54'); on(P.head, new THREE.TorusGeometry(.158, .036, 10, 30).rotateX(PI / 2), '#e9c46a', [0, .068, -.01]);
-    on(P.head, 'ball', '#5a3424', [0, -.105, .062], [.128, .088, .098]); on(P.head, 'ball', '#5a3424', [0, -.15, .085], [.088, .075, .07]); for (const s of [-1, 1]) { on(P.head, 'ball', '#5a3424', [s * .038, -.045, .142], [.046, .019, .02]); on(P.head, 'ball', '#5a3424', [s * .115, -.05, .035], [.03, .08, .06]); }
-    // 등에 비스듬히 멘 전나무
-    const T = (y, r, h) => { const g = new THREE.ConeGeometry(r, h, 9); g.translate(0, y, 0); return g; }, rot = [0, 0, -.62], at = [.02, .98, -.27];
-    on(P.top, new THREE.CylinderGeometry(.035, .04, .34, 8).translate(0, -.52, 0), '#6d4630', at, 1, rot); for (const [y, r, h] of [[-.2, .25, .46], [.1, .205, .42], [.38, .15, .38], [.6, .09, .28]]) on(P.top, T(y, r, h), '#2f7355', at, 1, rot);
-    on(P.top, slab(.05, .62, .018), '#5b3a2a', [.0, 1.06, .178], 1, [-.04, 0, .72]);
-  } },
-  // 화가: 베레모와 둥근 안경, 콧수염, 등에 멘 캔버스, 끝에서 빛이 나는 큰 붓
-  painter: { look: ['painter', '#35506f', '#6b4130', '#2e2226', true, '#e0a03c'], size: 1.09, tall: 1.95, tip: [0, .74, 0], dress(P, on) {
-    jacket(P, on, '#a98a62');
-    on(P.head, 'ball', '#8f2f45', [.045, .165, -.03], [.222, .074, .205], [-.2, 0, -.24]); on(P.head, 'ball', '#8f2f45', [.065, .248, -.045], [.016, .03, .016]);
-    for (const s of [-1, 1]) { on(P.head, new THREE.TorusGeometry(.036, .0065, 8, 22), '#d9a94a', [s * .052, -.004, .158]); on(P.head, 'ball', '#2e2226', [s * .026, -.05, .148], [.034, .0135, .016], [0, 0, -s * .28]); } on(P.head, slab(.03, .007, .007), '#d9a94a', [0, .002, .164]); on(P.head, 'ball', '#2e2226', [0, -.115, .118], [.03, .03, .024]);
-    on(P.top, new THREE.TorusGeometry(.118, .062, 12, 28).rotateX(PI / 2), '#e0a03c', [0, 1.285, 0]); on(P.top, horn([[.07, 1.27, .12, .001], [.08, 1.25, .16, .05], [.1, 1.1, .2, .055], [.11, .95, .2, .05], [.11, .92, .2, .001]]), '#e0a03c');
-    const z = -.24; on(P.top, slab(.72, .9, .035), '#8a5a38', [0, 1.1, z]); on(P.top, slab(.64, .82, .02), '#8fb0d8', [0, 1.1, z - .014]); on(P.top, slab(.64, .3, .02), '#f6eef0', [0, .84, z - .018]);
-    for (const [y, s] of [[1, .17], [1.12, .135], [1.23, .095]]) on(P.top, new THREE.ConeGeometry(s, .19, 18), '#2f6b52', [-.05, y, z - .024], [1, 1, .12]); on(P.top, 'ball', '#ffd98a', [.18, 1.38, z - .024], [.055, .055, .012]);
-    for (const [x, y, c, r] of [[-.09, .83, '#e8b33c', .026], [.03, .79, '#d9573a', .022], [-.03, 1.0, '#f3ece0', .024]]) on(P.body, 'ball', c, [x, y, .19], [r, r * 1.2, .014]);
-    bare(P); on(P.lantern, new THREE.CylinderGeometry(.017, .024, 1.05, 10), '#a8693c', [0, .06, 0]); on(P.lantern, new THREE.CylinderGeometry(.046, .03, .13, 14), '#c9c3cf', [0, .6, 0]); on(P.lantern, horn([[0, .63, 0, .042], [0, .7, 0, .064], [0, .8, 0, .048], [.01, .91, 0, .001]]), '#ffd9a0', undefined, 1, undefined, { glow: '#ff9d45' });
-  } },
   // 탐험가: 귀덮개가 달린 털모자, 짧은 파카, 침낭을 얹은 커다란 배낭
   explorer: { look: ['explorer', '#3f8f8a', '#4a3a3a', '#2a2024', true, '#2f5f66'], size: 1.09, tall: 1.94, dress(P, on) {
     const fur = '#e8d3b4', cap = '#8a5636'; jacket(P, on, '#4b4150', .68, 1.16);
