@@ -23,6 +23,7 @@ const WHY = { slow_down: '조금 천천히 두고 가 주세요. 잠시 뒤에 �
 const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, LONG);
 let toastT = 0;
 const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
+const who = w => mine.has(w.id) ? '익명 (나)' : '익명'; // '나'는 쓴 기기에서만 보인다
 const KIND = { lamp: '등불', gift: '선물 상자' };
 const icon = kind => `<svg viewBox="0 0 34 42" aria-hidden="true"><use href="#${kind === 'gift' ? 'giftShape' : 'lampShape'}"/></svg>`;
 
@@ -83,7 +84,7 @@ function place() {
 }
 
 function showCard(w) {
-  $('cardWho').textContent = mine.has(w.id) ? '내가 두고 간 ' + (KIND[w.kind] || '등불') : '누군가 두고 간 ' + (KIND[w.kind] || '등불');
+  $('cardWho').textContent = who(w);
   $('cardText').textContent = w.text;
   $('cardWhen').textContent = ago(w.at) + (w.local ? ' · 이 기기에만 남아 있어요' : '');
   shown = w; sure = 0; dress();
@@ -135,7 +136,7 @@ function go(hash) {
   }
   setTitle(); listen();
 }
-addEventListener('hashchange', () => go(location.hash.slice(1)));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h.startsWith('admin')) askAdmin(h); else go(h); });
 
 /* ---------- 소원 쓰기와 두기 ---------- */
 const text = $('wishText'); text.maxLength = LONG;
@@ -215,10 +216,9 @@ async function save(w) {
 }
 
 /* ---------- 지우기와 신고 ---------- */
-// 내가 둔 소원과 내 길에 놓인 소원은 바로 지워지고, 남의 소원은 신고로 남는다
-let shown = null, sure = 0;
-const canErase = w => mine.has(w.id) || (path.id !== PLAZA && myPath()?.id === path.id);
-function dress() { $('cardDo').textContent = canErase(shown) ? (sure ? '정말 지우기' : '지우기') : (sure ? '신고 보내기' : '신고'); }
+// 지우기는 관리자에게만 보인다(서버도 관리자의 기기인지 다시 확인한다). 다른 사람은 남의 소원을 신고할 수 있다
+let shown = null, sure = 0, admin = false;
+function dress() { $('cardDo').hidden = !admin && (shown.local || mine.has(shown.id)); $('cardDo').textContent = admin ? (sure ? '정말 지우기' : '지우기') : (sure ? '신고 보내기' : '신고'); }
 $('cardDo').addEventListener('click', async () => {
   const w = shown; if (!w) return;
   if (!sure) { sure = 1; dress(); return; } // 한 번 더 눌러야 한다
@@ -228,6 +228,30 @@ $('cardDo').addEventListener('click', async () => {
   if (done === 'reported') { toast('신고했어요. 여러 사람이 신고하면 가려져요'); return; }
   if (w.local) store.set('local', local().filter(x => x.id !== w.id));
   fresh = fresh.filter(x => x.id !== w.id); wishes = wishes.filter(x => x.id !== w.id); draw(); toast('지웠어요');
+});
+
+/* ---------- 관리자 ---------- */
+// 주소 끝에 #admin을 붙이면 비밀번호를 묻는다. #admin-번호는 비밀번호를 처음 정할 때 한 번만 쓰는 주소다
+let ticket = null;
+const isAdmin = on => { admin = on; store.set('admin', on); };
+if (store.get('admin', false) && db.ready) db.admin().then(r => isAdmin(r === 'ok')).catch(() => {});
+function askAdmin(hash) {
+  const m = /^admin(?:-([a-f0-9]{32}))?$/.exec(hash); if (!m) return;
+  ticket = m[1] || null; history.replaceState(null, '', location.pathname + location.search);
+  $('adminSub').textContent = ticket ? '관리자 비밀번호를 새로 정해 주세요. 8자 이상이면 돼요.' : '관리자 비밀번호를 넣으면 이 기기에서 소원을 지울 수 있어요.';
+  $('adminPass').autocomplete = ticket ? 'new-password' : 'current-password'; $('adminPass').value = '';
+  open('admin');
+}
+$('adminForm').addEventListener('submit', async e => {
+  e.preventDefault(); const pass = $('adminPass').value, go = $('adminGo');
+  if (pass.length < 8) { toast('비밀번호는 8자 이상이에요'); return; }
+  go.disabled = true;
+  try {
+    const r = await db.admin(pass, ticket);
+    if (r === 'ok') { isAdmin(true); ticket = null; $('adminPass').value = ''; $('adminPass').blur(); closeAll(); toast('이제 이 기기에서 소원을 지울 수 있어요'); }
+    else toast(ticket ? '이미 썼거나 기한이 지난 주소예요' : '비밀번호가 맞지 않아요');
+  } catch (e) { toast(e.why === 'slow_down' ? '여러 번 틀렸어요. 10분 뒤에 다시 해 주세요' : '지금은 확인할 수 없어요. 잠시 뒤 다시 해 주세요'); }
+  go.disabled = false;
 });
 
 /* ---------- 구경하기 ---------- */
@@ -240,7 +264,7 @@ $('seeBtn').addEventListener('click', () => {
   for (const w of [...wishes].reverse()) {
     const li = document.createElement('li'), b = document.createElement('button'), q = document.createElement('q'), s = document.createElement('small'), d = document.createElement('div');
     b.type = 'button'; b.innerHTML = icon(w.kind); q.textContent = w.text;
-    s.textContent = (mine.has(w.id) ? '내 소원 · ' : '') + ago(w.at) + (w.local ? ' · 이 기기에만' : '');
+    s.textContent = who(w) + ' · ' + ago(w.at) + (w.local ? ' · 이 기기에만' : '');
     d.append(q, s); b.append(d); li.append(b); ul.append(li);
     b.addEventListener('click', () => { closeAll(); showCard(w); });
   }
@@ -363,4 +387,4 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 })();
 
 /* ---------- 저장소 ---------- */
-go(location.hash.slice(1));
+go(location.hash.slice(1)); askAdmin(location.hash.slice(1));

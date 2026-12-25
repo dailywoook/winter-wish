@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FBT } from './paint.js';
 import { GIVE, giving, makePerson } from './person.js';
+import { myLook } from './look.js';
 import { makeDeer } from './deer.js';
 import { makeCritter } from './animals.js';
 import { leafage, unseen } from './props.js';
@@ -472,7 +473,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   under.renderOrder = 2; scene.add(under);
 
   await rest();
-  const person = makePerson({ add, ball, capsule, paint }, false); person.root.scale.setScalar(1.06); scene.add(person.root);
+  const person = makePerson({ add, ball, capsule, paint }, false, myLook()); person.root.scale.setScalar(1.06); scene.add(person.root);
   const lanternGlow = glow(1.25);
   // 루돌프와 사슴들. 강가를 피해 눈밭으로만 다닌다. 새끼는 어미를 따라다닌다
   const herd = [], roam = d => (x, z, gap) => riverDist(x, z) > .35 && abs(x) < FIELD.x && abs(z) < FIELD.z && !block.some(([bx, bz, r]) => hypot(x - bx, z - bz) < r + gap)

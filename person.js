@@ -56,12 +56,12 @@ export const GIVE = 1.5, giving = t => t && smooth(0, .45, GIVE - t) * smooth(0,
 const HIP = .7577, THIGH = .372, SOLE = .105, TOE = .145, HEEL = -.08; // 엉덩이 높이, 허벅지, 발목 높이, 발목에서 발끝과 뒤꿈치까지
 const BODY = .086; // 윗몸을 띄운 높이
 // 몸통과 소매가 한 벌로 이어진 코트가 어깨(P.arm)와 팔꿈치(P.elbow)를 따라 휜다. 겨울에는 장화 대신 스케이트를 신는다
-export function makePerson({ add, ball, capsule, paint } = paints, skates = false) {
+export function makePerson({ add, ball, capsule, paint } = paints, skates = false, look = null) { // look: [번호, 옷색, 부츠색]
   const FOOT = SOLE + (skates ? .034 : 0), SHIN = HIP - THIGH - FOOT; // 날만큼 발목이 높다
   const root = new THREE.Group(), body = new THREE.Group(), P = { root, body };
   root.rotation.order = 'YXZ';
   root.add(body);
-  const coat = '#c58a55', hair = '#3a2530', wool = '#f6ead8', skin = '#f0c4a4';
+  const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), coat = look ? look[1] : '#c58a55', hair = '#3a2530', wool = '#f6ead8', skin = '#f0c4a4';
   const part = (pos, scale, color, parent = body, geo = ball, rot, opt) => add(parent, geo, paint(color, { ...opt, own: true }), pos, rot, scale);
   P.knee = []; P.ankle = []; const boots = [];
   P.leg = [-1, 1].map((s, i) => {
@@ -69,7 +69,7 @@ export function makePerson({ add, ball, capsule, paint } = paints, skates = fals
     g.rotation.order = 'ZYX'; g.position.set(s * .085, HIP, 0); root.add(g); k.position.y = -THIGH; g.add(k); a.position.y = -SHIN; k.add(a);
     part([0, 0, 0], 1, '#2e2747', g, taper(THIGH, .078, .056)); // 허벅지는 위로 갈수록 굵다
     part([0, 0, 0], 1, '#2e2747', k, taper(SHIN * .75, .056, .05));
-    const [leather, trim, base] = skates ? ['#efe4ee', '#cdbfd6', '#8c7fa6'] : ['#6b3d45', '#8a5358', '#35212c'], on = y => -SHIN + y;
+    const [leather, trim, base] = skates ? ['#efe4ee', '#cdbfd6', '#8c7fa6'] : look ? [look[2], '#' + new THREE.Color(look[2]).lerp(new THREE.Color('#ffffff'), .14).getHexString(), shade(look[2], .4)] : ['#6b3d45', '#8a5358', '#35212c'], on = y => -SHIN + y;
     const boot = new THREE.SkinnedMesh(bootShape(), paint(leather, { own: true })); boot.castShadow = boot.receiveShadow = true; boot.frustumCulled = false; root.add(boot); boots.push([boot, k, a]);
     part([0, 0, 0], 1, base, a, soleShape());
     part([0, on(.171), -.004], 1, trim, k, rings([[-.03, .069, 0, .063], [-.028, .076, 0, .07], [0, .079, 0, .073], [.02, .078, 0, .072], [.026, .072, 0, .066], [.018, .06, 0, .054]])); // 접어 내린 목
@@ -89,7 +89,7 @@ export function makePerson({ add, ball, capsule, paint } = paints, skates = fals
     m.bind(new THREE.Skeleton([k, a], [k, a].map(b => b.matrixWorld.clone().invert())), m.matrixWorld.clone());
   }
   body.position.y = BODY;
-  part([0, .92, 0], [1, 1, .87], '#8a5438', body, new THREE.TorusGeometry(.17, .017, 8, 36).rotateX(PI / 2));
+  part([0, .92, 0], [1, 1, .87], look ? shade(coat, .45) : '#8a5438', body, new THREE.TorusGeometry(.17, .017, 8, 36).rotateX(PI / 2));
   P.elbow = [];
   P.arm = [-1, 1].map((s, i) => {
     const g = new THREE.Group(), e = P.elbow[i] = new THREE.Group(); g.position.set(s * .175, 1.17, 0); body.add(g);

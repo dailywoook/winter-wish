@@ -10,6 +10,11 @@ https://dailywoook.github.io/winter-wish/
 
 ## 소원 관리
 
-- 쓴 사람은 자기 소원을, 길 주인은 자기 길의 소원을 화면에서 지울 수 있습니다.
+- 화면에서 지우는 것은 관리자만 할 수 있습니다. 주소 끝에 `#admin`을 붙여 열고 비밀번호를 넣으면 그 기기에 지우기 단추가 보입니다. 권한은 서버의 `winter_remove`가 다시 확인합니다.
+- 비밀번호를 처음 정하거나 잊었을 때는 한 번만 쓰는 번호(16진수 32자)를 새로 만들어 아래 SQL을 실행하고, `#admin-번호`를 붙인 주소를 엽니다. 번호는 이 저장소에 넣지 않습니다.
+
+  ```sql
+  update winter.admin set ticket = encode(sha256(convert_to('번호', 'UTF8')), 'hex'), until = now() + interval '3 days' where one;
+  ```
 - 다른 사람은 신고할 수 있고, 서로 다른 세 곳에서 신고하면 가려집니다.
 - 직접 지우려면 Supabase의 Table Editor에서 스키마를 `winter`로 바꾸고 `wishes` 표에서 행을 지우거나 `hidden`을 켭니다.

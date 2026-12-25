@@ -23,6 +23,9 @@ export const leave = w => call('winter_leave', { p_path: w.path, p_text: w.text,
 export const makePath = name => call('winter_path', { p_name: name, p_device: device() });
 export const remove = id => call('winter_remove', { p_id: id, p_device: device() });
 
+// 관리자인지 묻는다. 비밀번호를 주면 이 기기를 관리자로 올리고, 처음 한 번은 ticket으로 비밀번호를 정한다
+export const admin = (pass = null, ticket = null) => call('winter_admin', { p_pass: pass, p_ticket: ticket, p_device: device() });
+
 // 길 하나를 지켜본다. 화면을 보고 있을 때만 다시 읽는다
 export function watch(path, got, failed) {
   let live = true, timer = 0, busy = false;

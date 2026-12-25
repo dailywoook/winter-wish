@@ -1,5 +1,5 @@
 -- 겨울 소원 저장소. Supabase의 SQL 편집기에서 한 번 실행한다(다시 실행해도 된다).
--- 표는 밖에서 직접 읽거나 쓸 수 없고, 아래 네 함수로만 드나든다.
+-- 표는 밖에서 직접 읽거나 쓸 수 없고, 아래 다섯 함수로만 드나든다.
 
 create schema if not exists winter;
 revoke all on schema winter from public;
@@ -101,12 +101,47 @@ begin
   return json_build_object('id', i, 'name', n);
 end $$;
 
--- 4. 지우기와 신고. 쓴 사람과 길 주인은 바로 지우고, 다른 사람은 신고한다. 서로 다른 세 곳에서 신고하면 가려진다
+-- 4. 관리자. 비밀번호는 되돌릴 수 없게 바꾼 값만 남고, 맞게 넣은 기기만 관리자로 적어 둔다
+--    비밀번호를 처음 정하거나 바꿀 때는 한 번만 쓰는 번호가 필요하다. 만드는 법은 README에 있다
+create extension if not exists pgcrypto with schema extensions;
+create table if not exists winter.admin (one boolean primary key default true check (one), pass text, ticket text, until timestamptz);
+create table if not exists winter.admins (device text primary key, at timestamptz not null default now());
+create table if not exists winter.tries (visitor text not null, at timestamptz not null default now());
+insert into winter.admin default values on conflict do nothing;
+alter table winter.admin enable row level security;
+alter table winter.admins enable row level security;
+alter table winter.tries enable row level security;
+revoke all on all tables in schema winter from public, anon, authenticated;
+
+create or replace function public.winter_admin(p_pass text, p_ticket text, p_device text) returns text language plpgsql volatile security definer set search_path = '' as $$
+declare v text := winter.visitor(); d text := winter.device(p_device); a winter.admin;
+begin
+  if p_pass is null then return case when exists (select 1 from winter.admins where device = d) then 'ok' else 'no' end; end if;
+  if char_length(p_pass) < 8 or octet_length(p_pass) > 288 then return 'no'; end if;
+  perform pg_advisory_xact_lock(hashtext('winter_admin'));
+  delete from winter.tries where at < now() - interval '1 day';
+  if (select count(*) from winter.tries where visitor = v and at > now() - interval '10 minutes') >= 5
+    or (select count(*) from winter.tries where at > now() - interval '1 hour') >= 100
+  then raise exception 'slow_down' using errcode = 'P0001'; end if;
+  select * into a from winter.admin;
+  if p_ticket is not null then
+    if a.ticket is null or a.until < now() or a.ticket <> encode(sha256(convert_to(p_ticket, 'UTF8')), 'hex') then insert into winter.tries (visitor) values (v); return 'no'; end if;
+    -- bcrypt는 72바이트까지만 보므로 먼저 한 번 줄인다
+    update winter.admin set pass = extensions.crypt(encode(sha256(convert_to(p_pass, 'UTF8')), 'hex'), extensions.gen_salt('bf', 10)), ticket = null, until = null where one;
+    delete from winter.admins where true; -- 비밀번호를 새로 정하면 이전 기기는 다시 확인한다
+  elsif a.pass is null or a.pass <> extensions.crypt(encode(sha256(convert_to(p_pass, 'UTF8')), 'hex'), a.pass) then
+    insert into winter.tries (visitor) values (v); return 'no';
+  end if;
+  insert into winter.admins (device) values (d) on conflict do nothing;
+  return 'ok';
+end $$;
+
+-- 5. 지우기와 신고. 관리자의 기기만 지우고, 다른 사람은 신고한다. 서로 다른 세 곳에서 신고하면 가려진다
 create or replace function public.winter_remove(p_id uuid, p_device text) returns text language plpgsql volatile security definer set search_path = '' as $$
 declare v text := winter.visitor(); d text := winter.device(p_device); w winter.wishes;
 begin
   select * into w from winter.wishes where id = p_id; if not found then return 'gone'; end if;
-  if w.author = d or exists (select 1 from winter.paths where id = w.path and owner = d) then delete from winter.wishes where id = p_id; return 'removed'; end if;
+  if exists (select 1 from winter.admins where device = d) then delete from winter.wishes where id = p_id; return 'removed'; end if;
   perform pg_advisory_xact_lock(hashtext(v));
   if (select count(*) from winter.reports where visitor = v and at > now() - interval '1 day') >= 20 then raise exception 'slow_down' using errcode = 'P0001'; end if;
   insert into winter.reports (wish, visitor) values (p_id, v) on conflict do nothing;
@@ -115,6 +150,6 @@ begin
 end $$;
 
 revoke all on all functions in schema winter from public, anon, authenticated;
-revoke all on function public.winter_read(text), public.winter_leave(text, text, text, real, real, text), public.winter_path(text, text), public.winter_remove(uuid, text) from public;
-grant execute on function public.winter_read(text), public.winter_leave(text, text, text, real, real, text), public.winter_path(text, text), public.winter_remove(uuid, text) to anon, authenticated;
+revoke all on function public.winter_read(text), public.winter_leave(text, text, text, real, real, text), public.winter_path(text, text), public.winter_remove(uuid, text), public.winter_admin(text, text, text) from public;
+grant execute on function public.winter_read(text), public.winter_leave(text, text, text, real, real, text), public.winter_path(text, text), public.winter_remove(uuid, text), public.winter_admin(text, text, text) to anon, authenticated;
 notify pgrst, 'reload schema';
