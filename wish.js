@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as db from './store.js';
 import { makeEdge } from './edge.js';
+import { makeFriend } from './friend.js';
 import { walkTogether } from './together.js';
 import { TOGETHER as ON } from './config.js';
 import { myLook } from './look.js';
@@ -351,8 +352,10 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 const edge = makeEdge();
 // 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
+const FRIEND = new URLSearchParams(location.search).get('friend') === '1'; let friend = null; // 시험용: 내 화면에만 나타나는 친구. 이때는 다른 사람과 잇지 않는다
 function gather(world) {
-  if (!TOGETHER || company || !world || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (FRIEND && world && !friend) { friend = makeFriend({ look: myLook()[0], me: world.here, hear: world.guests.hear, free: world.free, guests: world.guests }); world.onBump = friend.bump; }
+  if (FRIEND || !TOGETHER || company || !world || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   world.scatter(); const g = world.guests;
   company = walkTogether({
     look: myLook()[0], field: world.field, hear: g.hear, leave: g.leave, clear: g.clear, bumped: world.bumped,
@@ -380,7 +383,7 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); legible(view?.world?.()); },
+      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); friend?.tick(); legible(view?.world?.()); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); gather(view.world()); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');

@@ -1109,6 +1109,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     undo() { for (let i = wishes.length - 1; i >= 0; i--) if (wishes[i].id == null) wishes.splice(i, 1); stir = true; }, // 저장되지 않은 불빛을 거둔다
     // 세로 1080×1920으로 한 장 그려 옮겨 담게 하고, 바로 원래 화면으로 돌아온다
     photo(copy) { photo = true; try { resize(); draw(0); copy(canvas); } finally { photo = null; resize(); draw(0); } },
+    free: (a, b) => open(...b) && straight(a, b), // a에서 b까지 막힌 것이 없는가
     guests, // 함께 걷는 사람들. 내 자리와 움직임은 here로 알린다
     here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0, d: me.fall ? me.dir : null }),
     set onBump(f) { onBump = f; },
