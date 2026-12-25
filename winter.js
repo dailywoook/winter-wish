@@ -317,21 +317,34 @@ function riverStrip(pad) {
   return g;
 }
 
-// 들판 전체를 덮는 큰 덩어리를 바둑판으로 나눈다. 꼭짓점은 함께 쓰고 그리는 순서만 나누어, 화면(그림자, 얼음에 비친 모습도) 밖의 칸은 그리지 않는다
-function tiles(scene, cell = 9, least = 3000) {
-  const c = new V3(), box = new THREE.Box3();
-  for (const m of [...scene.children]) {
-    const g = m.geometry, p = g?.attributes.position, n = g && (g.index ? g.index.count : p.count);
-    if (!m.isMesh || m.isInstancedMesh || !m.frustumCulled || m.children.length || n < least * 3 || m.position.lengthSq() || m.rotation.x || m.rotation.y || m.rotation.z) continue;
-    const at = g.index ? i => g.index.getX(i) : i => i, bins = new Map();
-    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), d = at(i + 2), k = floor((p.getX(a) + p.getX(b) + p.getX(d)) / 3 / cell) * 1000 + floor((p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3 / cell); let l = bins.get(k); if (!l) bins.set(k, l = []); l.push(a, b, d); }
-    for (const l of bins.values()) {
-      const part = new THREE.BufferGeometry(); for (const k in g.attributes) part.setAttribute(k, g.attributes[k]);
-      part.setIndex(p.count > 65535 ? new THREE.Uint32BufferAttribute(l, 1) : new THREE.Uint16BufferAttribute(l, 1));
-      box.makeEmpty(); for (const i of l) box.expandByPoint(c.fromBufferAttribute(p, i)); part.boundingBox = box.clone(); part.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-      const o = new THREE.Mesh(part, m.material); o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.renderOrder = m.renderOrder; o.layers.mask = m.layers.mask; scene.add(o);
+// 움직이지 않는 물건을 재질마다 한 덩어리로 묶어 그리기 명령을 줄인다. 큰 덩어리는 바둑판으로 나누어 화면(그림자, 얼음에 비친 모습도) 밖의 칸은 그리지 않는다
+// 움직이는 것(사람, 동물, 불꽃)을 만들기 전에 부른다. 붓 무늬는 들판의 자리로 정해지므로 묶어도 그림이 같다
+async function settleScene(scene, rest, cell = 12, least = 6000) {
+  const heaps = new Map(), c = new V3(), turn = new THREE.Matrix3(); scene.updateMatrixWorld(true);
+  scene.traverseVisible(m => {
+    const mt = m.material; if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.children.length || !(mt.isMeshLambertMaterial || mt === unseen) || mt.transparent || m.matrixWorld.determinant() <= 0) return;
+    const key = [mt.uuid, m.castShadow, m.receiveShadow, m.layers.mask, m.renderOrder].join(); let l = heaps.get(key); if (!l) heaps.set(key, l = []); l.push(m);
+  });
+  for (const list of heaps.values()) {
+    await rest(); const [one] = list, tint = one.material.vertexColors, total = list.reduce((n, m) => n + m.geometry.attributes.position.count, 0);
+    const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = tint && new Float32Array(total * 3).fill(1), bins = new Map(); let at = 0;
+    const count = list.reduce((n, m) => n + (m.geometry.index || m.geometry.attributes.position).count, 0), split = count > least * 3;
+    for (const m of list) {
+      const { position: p, normal: q, color: k } = m.geometry.attributes, ix = m.geometry.index; turn.getNormalMatrix(m.matrixWorld);
+      for (let i = 0; i < p.count; i++) { c.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(P, (at + i) * 3); c.fromBufferAttribute(q, i).applyMatrix3(turn).normalize().toArray(N, (at + i) * 3); if (C && k) { C[(at + i) * 3] = k.getX(i); C[(at + i) * 3 + 1] = k.getY(i); C[(at + i) * 3 + 2] = k.getZ(i); } }
+      for (let i = 0, n = (ix || p).count; i < n; i += 3) {
+        const a = at + (ix ? ix.getX(i) : i), b = at + (ix ? ix.getX(i + 1) : i + 1), d = at + (ix ? ix.getX(i + 2) : i + 2);
+        const bin = split ? floor((P[a * 3] + P[b * 3] + P[d * 3]) / 3 / cell) * 1000 + floor((P[a * 3 + 2] + P[b * 3 + 2] + P[d * 3 + 2]) / 3 / cell) : 0; let l = bins.get(bin); if (!l) bins.set(bin, l = []); l.push(a, b, d);
+      }
+      at += p.count; m.removeFromParent();
     }
-    scene.remove(m);
+    const shared = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3), ...(C && { color: new THREE.BufferAttribute(C, 3) }) };
+    for (const l of bins.values()) {
+      const g = new THREE.BufferGeometry(), box = new THREE.Box3(); for (const k in shared) g.setAttribute(k, shared[k]);
+      g.setIndex(total > 65535 ? new THREE.Uint32BufferAttribute(l, 1) : new THREE.Uint16BufferAttribute(l, 1));
+      for (const i of l) box.expandByPoint(c.fromArray(P, i * 3)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const o = new THREE.Mesh(g, one.material); o.castShadow = one.castShadow; o.receiveShadow = one.receiveShadow; o.renderOrder = one.renderOrder; o.layers.mask = one.layers.mask; o.matrixAutoUpdate = false; scene.add(o);
+    }
   }
 }
 
@@ -473,7 +486,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   await rest();
   const fire = makeCampfire({ scene, add, paint, height: ground, snowSlab, glow, glowTex, block, SNOW, far: FAR }), hearths = [...homes, fire];
 
-  await rest(); tiles(scene);
+  await rest(); await settleScene(scene, rest);
 
   /* 두고 간 소원: 붓칠한 종이등과 선물 상자. 불빛은 화면 가까이 있는 것부터 눈과 얼음을 비춘다 */
   await rest();
@@ -522,7 +535,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   const dustMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ color: '#e9e2ff', fog: false }), dust.length); dustMesh.frustumCulled = false; scene.add(dustMesh);
 
   /* 밑그림: 앞뒤 흐림. 알파에는 사람 표시를 남긴다 */
-  const camera = new THREE.PerspectiveCamera(27, 1, 1, 90); camera.layers.enable(FAR);
+  const camera = new THREE.PerspectiveCamera(27, 1, 1, 90); camera.layers.enable(FAR); ice.getReflectionCamera(camera).layers.set(0);
   const post = new THREE.ShaderMaterial({
     depthTest: false,
     uniforms: { a: { value: null }, d: { value: null }, bl: { value: null }, bs: { value: 1 }, px: { value: new THREE.Vector2() }, f: { value: 33 }, size: { value: new THREE.Vector2() }, fbt: FBT },

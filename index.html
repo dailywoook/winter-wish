@@ -165,32 +165,32 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=35를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=36를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=35",
-"./campfire.js":"./campfire.js?v=35",
-"./carol.js":"./carol.js?v=35",
-"./coat.js":"./coat.js?v=35",
-"./config.js":"./config.js?v=35",
-"./deer.js":"./deer.js?v=35",
-"./evening.js":"./evening.js?v=35",
-"./edge.js":"./edge.js?v=35",
-"./gaze.js":"./gaze.js?v=35",
-"./look.js":"./look.js?v=35",
-"./main.js":"./main.js?v=35",
-"./orbit.js":"./orbit.js?v=35",
-"./pace.js":"./pace.js?v=35",
-"./paint.js":"./paint.js?v=35",
-"./particles.js":"./particles.js?v=35",
-"./person.js":"./person.js?v=35",
-"./props.js":"./props.js?v=35",
-"./sound.js":"./sound.js?v=35",
-"./store.js":"./store.js?v=35",
-"./village.js":"./village.js?v=35",
-"./winter.js":"./winter.js?v=35"}}</script>
+"./animals.js":"./animals.js?v=36",
+"./campfire.js":"./campfire.js?v=36",
+"./carol.js":"./carol.js?v=36",
+"./coat.js":"./coat.js?v=36",
+"./config.js":"./config.js?v=36",
+"./deer.js":"./deer.js?v=36",
+"./evening.js":"./evening.js?v=36",
+"./edge.js":"./edge.js?v=36",
+"./gaze.js":"./gaze.js?v=36",
+"./look.js":"./look.js?v=36",
+"./main.js":"./main.js?v=36",
+"./orbit.js":"./orbit.js?v=36",
+"./pace.js":"./pace.js?v=36",
+"./paint.js":"./paint.js?v=36",
+"./particles.js":"./particles.js?v=36",
+"./person.js":"./person.js?v=36",
+"./props.js":"./props.js?v=36",
+"./sound.js":"./sound.js?v=36",
+"./store.js":"./store.js?v=36",
+"./village.js":"./village.js?v=36",
+"./winter.js":"./winter.js?v=36"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=35">
-<link rel="modulepreload" href="./winter.js?v=35">
+<link rel="modulepreload" href="./main.js?v=36">
+<link rel="modulepreload" href="./winter.js?v=36">
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
@@ -288,6 +288,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=35" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=36" onerror="lift()"></script>
 </body>
 </html>
