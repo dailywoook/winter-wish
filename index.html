@@ -32,7 +32,8 @@ canvas.on{opacity:1}
 .long,.long body{height:auto;overflow:visible;overscroll-behavior:none}
 .long body{height:calc(100lvh + var(--more)*2);touch-action:none}
 .long #view{position:absolute;inset:0 0 auto;height:calc(100lvh + var(--more)*2)}
-.long #lamps{position:absolute;inset:0}
+.long #lamps,.long #veil{position:absolute;inset:0 0 auto;height:calc(100lvh + var(--more)*2)}
+.long .sheet>div,.long textarea{overscroll-behavior:contain}
 #veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
 #veil.off{opacity:0;pointer-events:none}
 /* 불러오는 동안 내리는 눈. 눈송이마다 방향, 빠르기, 크기가 다르다(값은 아래 veil 옆의 스크립트가 고른다). 장면을 준비하느라 바빠도 끊기지 않게 transform과 translate만 움직인다 */
@@ -156,32 +157,32 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=31를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=32를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=31",
-"./campfire.js":"./campfire.js?v=31",
-"./carol.js":"./carol.js?v=31",
-"./coat.js":"./coat.js?v=31",
-"./config.js":"./config.js?v=31",
-"./deer.js":"./deer.js?v=31",
-"./evening.js":"./evening.js?v=31",
-"./edge.js":"./edge.js?v=31",
-"./gaze.js":"./gaze.js?v=31",
-"./look.js":"./look.js?v=31",
-"./main.js":"./main.js?v=31",
-"./orbit.js":"./orbit.js?v=31",
-"./pace.js":"./pace.js?v=31",
-"./paint.js":"./paint.js?v=31",
-"./particles.js":"./particles.js?v=31",
-"./person.js":"./person.js?v=31",
-"./props.js":"./props.js?v=31",
-"./sound.js":"./sound.js?v=31",
-"./store.js":"./store.js?v=31",
-"./village.js":"./village.js?v=31",
-"./winter.js":"./winter.js?v=31"}}</script>
+"./animals.js":"./animals.js?v=32",
+"./campfire.js":"./campfire.js?v=32",
+"./carol.js":"./carol.js?v=32",
+"./coat.js":"./coat.js?v=32",
+"./config.js":"./config.js?v=32",
+"./deer.js":"./deer.js?v=32",
+"./evening.js":"./evening.js?v=32",
+"./edge.js":"./edge.js?v=32",
+"./gaze.js":"./gaze.js?v=32",
+"./look.js":"./look.js?v=32",
+"./main.js":"./main.js?v=32",
+"./orbit.js":"./orbit.js?v=32",
+"./pace.js":"./pace.js?v=32",
+"./paint.js":"./paint.js?v=32",
+"./particles.js":"./particles.js?v=32",
+"./person.js":"./person.js?v=32",
+"./props.js":"./props.js?v=32",
+"./sound.js":"./sound.js?v=32",
+"./store.js":"./store.js?v=32",
+"./village.js":"./village.js?v=32",
+"./winter.js":"./winter.js?v=32"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=31">
-<link rel="modulepreload" href="./winter.js?v=31">
+<link rel="modulepreload" href="./main.js?v=32">
+<link rel="modulepreload" href="./winter.js?v=32">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -277,6 +278,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');document.querySelector('meta[name=theme-color]').content='#6f5a86';setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=31" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=32" onerror="lift()"></script>
 </body>
 </html>
