@@ -25,7 +25,7 @@ for cell, level, depth in ((95, .52, .15), (70, .60, .13), (50, .68, .10)):  # �
     tone += depth * wet * (.45 + .55 * np.exp(-np.clip(n - level, 0, 1) / .05))
 tone += .42 * smooth(.55, 0, edge + .35 * (noise(40) - .5))  # 가장자리로 갈수록 짙게
 tone += .05 * (noise(5, 2) - .5)  # 종이결
-STRENGTH = .45  # 커피물의 진하기. 1이면 처음 만든 진한 판
+STRENGTH = .6  # 커피물의 진하기. 1이면 처음 만든 진한 판
 tone = np.clip(tone, 0, 1)[..., None] * STRENGTH
 light, dark = np.array([236, 214, 180.]), np.array([128, 82, 46.])
 Image.fromarray((light + (dark - light) * tone).clip(0, 255).astype('uint8')).save('stain.jpg', quality=78)
