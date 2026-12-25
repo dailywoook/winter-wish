@@ -14,6 +14,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<script>
+// 맨 위 띠의 색. 풍경 맨 위의 색보다 조금 깊은 하늘색을 시각마다 정해 둔다(시각표는 evening.js의 HOURS와 같다). Safari가 처음 읽을 때부터 맞도록 여기서 바로 칠한다
+{const root=document.documentElement,sky=[[0,8,11,46],[5.8,8,11,46],[7,68,68,132],[8,86,116,184],[10,86,116,184],[11.5,92,130,196],[14,92,130,196],[15.2,178,72,70],[16.3,178,72,70],[17.3,58,46,116],[18.2,58,46,116],[19.2,36,27,72],[20.4,8,11,46],[24,8,11,46]];
+self.paintBand=h=>{let i=0;while(i<sky.length-2&&sky[i+1][0]<=h)i++;const a=sky[i],b=sky[i+1],x=Math.min(1,(h-a[0])/(b[0]-a[0])),k=x*x*(3-2*x),c='rgb('+[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*k)).join()+')';root.style.setProperty('--sky',c);document.querySelector('meta[name=theme-color]').content=c};
+const d=new Date();paintBand(d.getHours()+d.getMinutes()/60);
+if(CSS.supports('-webkit-touch-callout','none')&&!navigator.standalone||/[?&]edge=band/.test(location.search))root.classList.add('band')}
+</script>
 <style>
 :root{color-scheme:dark;--under:70px;--plum:rgba(52,36,78,.56);--thick:rgba(48,33,74,.8);--deep:#2a2040;--ink:#fff3e6;--soft:#e7d7ee;--warm:#ffb878;--glow:#ff9c50;--rose:#f2a6b8}
 *{box-sizing:border-box;min-width:0}
@@ -26,14 +33,14 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #shotImg{-webkit-touch-callout:default}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
-/* 아이폰 맨 위 띠와 풍경의 경계를 녹인다(edge.js). 높이 12px의 단색 부분을 Safari가 띠의 색으로 쓴다 */
-#edge{position:fixed;left:0;right:0;top:0;height:12px;pointer-events:none}
-#edge::after{content:"";position:absolute;left:0;right:0;top:100%;height:48px;background:linear-gradient(currentColor,transparent);-webkit-mask:linear-gradient(#000,rgba(0,0,0,.55) 45%,transparent);mask:linear-gradient(#000,rgba(0,0,0,.55) 45%,transparent)}
-.long,.long body{height:auto;overflow:visible;overscroll-behavior:none}
-.long body{height:calc(100lvh + var(--more)*2);touch-action:none}
-.long #view{position:absolute;inset:0 0 auto;height:calc(100lvh + var(--more)*2)}
-.long #lamps,.long #veil{position:absolute;inset:0 0 auto;height:calc(100lvh + var(--more)*2)}
-.long .sheet>div,.long textarea{overscroll-behavior:contain}
+/* 아이폰 맨 위 띠(edge.js). 띠와 같은 --sky에서 시작해 로딩 화면, 풍경, 창이 모두 아래로 번져 나온다. 맨 위 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다 */
+#edge,#haze{display:none;position:fixed;left:0;right:0;top:0}
+.band #edge,.band #haze{display:block}
+#edge{height:12px;z-index:10;background-color:var(--sky)}
+#haze,.band .sheet::before,.band #veil::before{height:190px;pointer-events:none;background:var(--sky);-webkit-mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent);mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent)}
+.band .sheet::before,.band #veil::before{content:"";position:absolute;left:0;right:0;top:0}
+.band #write::before{top:calc(var(--top,0px)*-1)}
+html.band,.band body,.band body.lit{background:var(--sky)}
 #veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
 #veil.off{opacity:0;pointer-events:none}
 /* 불러오는 동안 내리는 눈. 눈송이마다 방향, 빠르기, 크기가 다르다(값은 아래 veil 옆의 스크립트가 고른다). 장면을 준비하느라 바빠도 끊기지 않게 transform과 translate만 움직인다 */
@@ -157,35 +164,37 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=32를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=33를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=32",
-"./campfire.js":"./campfire.js?v=32",
-"./carol.js":"./carol.js?v=32",
-"./coat.js":"./coat.js?v=32",
-"./config.js":"./config.js?v=32",
-"./deer.js":"./deer.js?v=32",
-"./evening.js":"./evening.js?v=32",
-"./edge.js":"./edge.js?v=32",
-"./gaze.js":"./gaze.js?v=32",
-"./look.js":"./look.js?v=32",
-"./main.js":"./main.js?v=32",
-"./orbit.js":"./orbit.js?v=32",
-"./pace.js":"./pace.js?v=32",
-"./paint.js":"./paint.js?v=32",
-"./particles.js":"./particles.js?v=32",
-"./person.js":"./person.js?v=32",
-"./props.js":"./props.js?v=32",
-"./sound.js":"./sound.js?v=32",
-"./store.js":"./store.js?v=32",
-"./village.js":"./village.js?v=32",
-"./winter.js":"./winter.js?v=32"}}</script>
+"./animals.js":"./animals.js?v=33",
+"./campfire.js":"./campfire.js?v=33",
+"./carol.js":"./carol.js?v=33",
+"./coat.js":"./coat.js?v=33",
+"./config.js":"./config.js?v=33",
+"./deer.js":"./deer.js?v=33",
+"./evening.js":"./evening.js?v=33",
+"./edge.js":"./edge.js?v=33",
+"./gaze.js":"./gaze.js?v=33",
+"./look.js":"./look.js?v=33",
+"./main.js":"./main.js?v=33",
+"./orbit.js":"./orbit.js?v=33",
+"./pace.js":"./pace.js?v=33",
+"./paint.js":"./paint.js?v=33",
+"./particles.js":"./particles.js?v=33",
+"./person.js":"./person.js?v=33",
+"./props.js":"./props.js?v=33",
+"./sound.js":"./sound.js?v=33",
+"./store.js":"./store.js?v=33",
+"./village.js":"./village.js?v=33",
+"./winter.js":"./winter.js?v=33"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=32">
-<link rel="modulepreload" href="./winter.js?v=32">
+<link rel="modulepreload" href="./main.js?v=33">
+<link rel="modulepreload" href="./winter.js?v=33">
 </head>
 <body>
+<div id="edge" aria-hidden="true"></div>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
+<div id="haze" aria-hidden="true"></div>
 <div id="lamps"></div>
 
 <header id="top">
@@ -275,9 +284,9 @@ body:has(#hint.show) #lamps *{pointer-events:none}
     const q={x:r(-12,112)+'%',s:(5+near*17).toFixed(1)+'px',a:(r(.5,.95)-near*.4).toFixed(2),dx:(lean*innerHeight*.62).toFixed(0)+'px',t:(r(12,19)-near*8).toFixed(1)+'s',u:r(1.8,4).toFixed(1)+'s',w:(r(4,14)+near*10).toFixed(0)+'px',p:(k/n+r(0,1/n)).toFixed(3)};
     for(const c in q)f.style.setProperty('--'+c,q[c]);v.append(f)} }
 // 가림막을 걷는다. 파일을 못 읽었거나 너무 오래 걸리면 준비된 만큼이라도 보여 준다
-function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');document.querySelector('meta[name=theme-color]').content='#6f5a86';setTimeout(()=>v.remove(),3000)}
+function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=32" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=33" onerror="lift()"></script>
 </body>
 </html>

@@ -344,13 +344,13 @@ $('saveShot').addEventListener('click', async () => {
 /* ---------- 장면 시작 ---------- */
 // 밝은 시간에는 유리 단추를 조금 더 어둡게 해 흰 글자가 읽히게 한다
 let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v !== tint) document.documentElement.style.setProperty('--glass', tint = v); };
-const edge = makeEdge(canvas);
+const edge = makeEdge();
 (async () => {
   try {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); if (canvas.classList.contains('on')) edge.frame(); },
+      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
