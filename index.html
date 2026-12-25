@@ -10,18 +10,23 @@
 <meta property="og:url" content="https://dailywoook.github.io/winter-wish/">
 <meta property="og:image" content="https://dailywoook.github.io/winter-wish/cover.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#6f5a86">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--under:70px;--plum:rgba(52,36,78,.56);--thick:rgba(48,33,74,.8);--deep:#2a2040;--ink:#fff3e6;--soft:#e7d7ee;--warm:#ffb878;--glow:#ff9c50;--rose:#f2a6b8}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;word-break:keep-all;background:#6f5a86;color:var(--ink);font:16px/1.5 "Gowun Batang",ui-serif,serif;-webkit-text-size-adjust:100%}
-body{background:linear-gradient(#b48bb4,#a585bd 45%,#e9e1f1 46%,#d6cbe6)} /* 장면이 뜨기 전: 저녁 하늘과 눈밭 */
+html,body{margin:0;height:100%;overflow:hidden;word-break:keep-all;background:#000;color:var(--ink);font:16px/1.5 "Gowun Batang",ui-serif,serif;-webkit-text-size-adjust:100%}
+body.lit{background:linear-gradient(#b48bb4,#a585bd 45%,#e9e1f1 46%,#d6cbe6)} /* 장면을 그리지 못할 때 보이는 저녁 하늘과 눈밭. 가림막이 걷힐 때까지는 까맣다 */
+/* 길게 눌러도 글자가 선택되거나 그림이 끌려 나오지 않게 한다. 글을 쓰는 칸과, 길게 눌러 저장하는 사진 미리보기는 그대로 둔다 */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg,a{-webkit-user-drag:none}
+textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#shotImg{-webkit-touch-callout:default}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
-#veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:radial-gradient(120% 80% at 50% 46%,#3a2b55,#1f1733 75%);transition:opacity 2s cubic-bezier(.4,0,.3,1)}
+#veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
 #veil.off{opacity:0;pointer-events:none}
 /* 불러오는 동안 내리는 눈. 멀고 가까운 세 겹이 한 무늬만큼 내려오면 처음으로 돌아간다. 장면을 준비하느라 바빠도 끊기지 않게 transform만 움직인다 */
 #veil i{position:absolute;inset:calc(var(--h)*-1) -50px 0;opacity:0;animation:appear 1.2s .1s ease-out forwards,snowfall var(--t) linear infinite,drift calc(var(--t)*.7) ease-in-out infinite alternate;will-change:transform}
@@ -140,30 +145,30 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=21를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=22를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=21",
-"./carol.js":"./carol.js?v=21",
-"./coat.js":"./coat.js?v=21",
-"./config.js":"./config.js?v=21",
-"./deer.js":"./deer.js?v=21",
-"./evening.js":"./evening.js?v=21",
-"./gaze.js":"./gaze.js?v=21",
-"./look.js":"./look.js?v=21",
-"./main.js":"./main.js?v=21",
-"./orbit.js":"./orbit.js?v=21",
-"./pace.js":"./pace.js?v=21",
-"./paint.js":"./paint.js?v=21",
-"./particles.js":"./particles.js?v=21",
-"./person.js":"./person.js?v=21",
-"./props.js":"./props.js?v=21",
-"./sound.js":"./sound.js?v=21",
-"./store.js":"./store.js?v=21",
-"./village.js":"./village.js?v=21",
-"./winter.js":"./winter.js?v=21"}}</script>
+"./animals.js":"./animals.js?v=22",
+"./carol.js":"./carol.js?v=22",
+"./coat.js":"./coat.js?v=22",
+"./config.js":"./config.js?v=22",
+"./deer.js":"./deer.js?v=22",
+"./evening.js":"./evening.js?v=22",
+"./gaze.js":"./gaze.js?v=22",
+"./look.js":"./look.js?v=22",
+"./main.js":"./main.js?v=22",
+"./orbit.js":"./orbit.js?v=22",
+"./pace.js":"./pace.js?v=22",
+"./paint.js":"./paint.js?v=22",
+"./particles.js":"./particles.js?v=22",
+"./person.js":"./person.js?v=22",
+"./props.js":"./props.js?v=22",
+"./sound.js":"./sound.js?v=22",
+"./store.js":"./store.js?v=22",
+"./village.js":"./village.js?v=22",
+"./winter.js":"./winter.js?v=22"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=21">
-<link rel="modulepreload" href="./winter.js?v=21">
+<link rel="modulepreload" href="./main.js?v=22">
+<link rel="modulepreload" href="./winter.js?v=22">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -250,9 +255,9 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 <div id="veil" role="status" aria-label="겨울 길을 불러오는 중"><i></i><i></i><i></i></div>
 <script>
 // 가림막을 걷는다. 파일을 못 읽었거나 너무 오래 걸리면 준비된 만큼이라도 보여 준다
-function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
+function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');document.querySelector('meta[name=theme-color]').content='#6f5a86';setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=21" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=22" onerror="lift()"></script>
 </body>
 </html>

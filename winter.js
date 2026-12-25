@@ -767,9 +767,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     if (!me.path.length || onIce) me.cap = min(MOVE.run, hypot(me.vx, me.vz)); // 걷기와 달리기는 지금 빠르기에서부터 이어진다
     me.hurry = me.fall ? 0 : max(0, me.hurry - dt); me.hurryK += ((onIce && me.hurry ? 1 : 0) - me.hurryK) * min(1, dt * 6);
     me.glide = onIce && (!me.hurry || me.fall > 0) && (me.run || hypot(me.vx, me.vz) > MOVE.glide || me.fall > 0);
-    if (onIce && !me.fall && !me.spinV && !me.give) { // 빠를수록, 급하게 꺾을수록 넘어지기 쉽다. 달려서 얼음에 들어서면 자주 넘어진다
-      const sp = hypot(me.vx, me.vz), turn = sp > 1.2 && (wx || wz) ? (wx * me.vx + wz * me.vz) / (hypot(wx, wz) * sp) < 0 : false;
-      const risk = (!me.wasIce && sp > 4 ? 40 : 0) + max(0, sp - 2.4) * .1 + (turn ? .7 : 0);
+    if (onIce && !me.fall && !me.spinV && !me.give) { // 빠를수록 넘어지기 쉽다. 달려서 얼음에 들어서면 자주 넘어진다. 방향을 꺾는 것만으로는 넘어지지 않는다
+      const sp = hypot(me.vx, me.vz);
+      const risk = (!me.wasIce && sp > 4 ? 40 : 0) + max(0, sp - 2.4) * .1;
       if (Math.random() < risk * dt) { me.fall = 1e-4; me.glide = true; spray(14, me.x, me.z, me.vx * .5, me.vz * .5); }
     }
     // 미끄덩: 얼음을 조금 걷다 보면 내디딘 발이 앞으로 쭉 밀린다. 팔을 허우적대며 균형을 잡고, 여덟 번에 한 번은 끝내 엉덩방아를 찧는다
@@ -863,11 +863,11 @@ export async function make(renderer, canvas, still, opt = {}) {
     const u = me.skid, slide = me.skidK * (1 - sit), S = me.foot ? 1 : -1, calm = 1 - sit, back = smooth(0, .18, u) * smooth(.7, .36, u) * calm, fore = smooth(.56, .84, u) * smooth(1.28, .92, u) * calm, arms = smooth(0, .12, u) * smooth(MOVE.skid, .9, u) * calm, tilt = arms * sin(u * 8.5) * S, hy = me.hurryK * me.careK * (1 - me.skidK) * calm;
     person.slide.k = slide; person.slide.at[me.foot] = [.44, .035 + .09 * smooth(0, .2, u) * smooth(.62, .3, u), -.42, .1 * S]; person.slide.at[1 - me.foot] = [-.15, 0, .3, -.08 * S];
     R.position.set(me.x, me.y, me.z);
-    R.rotation.set((.06 + .14 * run) * go * min(1, speed / 1.5) - .04 * k * min(1, speed) * (1 - sit) - .35 * flail - .1 * back + .05 * fore, me.a + me.spin, max(-.25, min(.25, -.08 * me.yaw * min(1, speed))) + .05 * wob + .12 * flail * sin(down * 9) + .13 * tilt);
+    R.rotation.set((.06 + .14 * run) * go * min(1, speed / 1.5) - .04 * k * min(1, speed) * (1 - sit) - .35 * flail - .1 * back + .05 * fore, me.a + me.spin, .05 * wob + .12 * flail * sin(down * 9) + .13 * tilt);
     person.pelvis(-.06 * k * (1 - sit) - .015 * go + bob + b * .004 - (HIPS - .14) * sit - .085 * slide - .03 * fore, .1 * sit - .05 * slide, .02 * go + .03 * run * go + .04 * k * (1 - sit) + .01 * c - b * .008 - .58 * sit + .75 * rise - .26 * back + .16 * fore + .04 * hy, gaze.yaw * .2 * gaze.calm - .3 * S * slide, .018 * gaze.sway + .03 * wob + .1 * tilt);
     // 허리: 윗몸이 골반을 한 박자 따라가며 조금씩 굽고 비틀린다. 걸을 때는 디딜 때마다 숙였다 펴고, 팔과 함께 어깨가 돌고, 서 있을 때는 무게를 옮긴 쪽의 반대로 휜다
     const care = me.careK * (1 - sit), step = sin(me.ph), wx = go * (.13 + .13 * run + (.05 + .03 * run) * cos(me.ph * 2 - .5)) + k * (1 - sit) * (.17 + .045 * sin(time * 1.9)) + .045 * care * cos(me.ph * 2) + .26 * c + .025 * b + .045 * gaze.calm * sin(time * .37) + .22 * sit - .12 * rise - .24 * back + .22 * fore + .1 * hy;
-    const wy = -(.14 + .08 * run) * sw - .1 * care * step + gaze.yaw * .16 * gaze.calm + .16 * S * slide, wz = .055 * sw - .08 * gaze.sway - .06 * wob - .14 * tilt - max(-.1, min(.1, .04 * me.yaw * min(1, speed)));
+    const wy = -(.14 + .08 * run) * sw - .1 * care * step + gaze.yaw * .16 * gaze.calm + .16 * S * slide, wz = .055 * sw - .08 * gaze.sway - .06 * wob - .14 * tilt; // 방향을 꺾을 때는 옆으로 기울지 않고 선 채로 돈다
     person.bend(wx, wy, wz);
     person.body.scale.set(1 + .012 * b, 1 + .009 * b, 1 + .026 * b);
     if (sit > .02 || rise > .02) { // 다리는 앞으로 뻗었다가, 일어설 때 몸 밑으로 당긴다
