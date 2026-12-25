@@ -26,6 +26,13 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #shotImg{-webkit-touch-callout:default}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
+/* 아이폰 맨 위 띠와 풍경의 경계를 녹인다(edge.js). 높이 12px의 단색 부분을 Safari가 띠의 색으로 쓴다 */
+#edge{position:fixed;left:0;right:0;top:0;height:12px;pointer-events:none}
+#edge::after{content:"";position:absolute;left:0;right:0;top:100%;height:48px;background:linear-gradient(currentColor,transparent);-webkit-mask:linear-gradient(#000,rgba(0,0,0,.55) 45%,transparent);mask:linear-gradient(#000,rgba(0,0,0,.55) 45%,transparent)}
+.long,.long body{height:auto;overflow:visible;overscroll-behavior:none}
+.long body{height:calc(100lvh + var(--more)*2);touch-action:none}
+.long #view{position:absolute;inset:0 0 auto;height:calc(100lvh + var(--more)*2)}
+.long #lamps{position:absolute;inset:0}
 #veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
 #veil.off{opacity:0;pointer-events:none}
 /* 불러오는 동안 내리는 눈. 눈송이마다 방향, 빠르기, 크기가 다르다(값은 아래 veil 옆의 스크립트가 고른다). 장면을 준비하느라 바빠도 끊기지 않게 transform과 translate만 움직인다 */
@@ -141,30 +148,31 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=24를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=25를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=24",
-"./carol.js":"./carol.js?v=24",
-"./coat.js":"./coat.js?v=24",
-"./config.js":"./config.js?v=24",
-"./deer.js":"./deer.js?v=24",
-"./evening.js":"./evening.js?v=24",
-"./gaze.js":"./gaze.js?v=24",
-"./look.js":"./look.js?v=24",
-"./main.js":"./main.js?v=24",
-"./orbit.js":"./orbit.js?v=24",
-"./pace.js":"./pace.js?v=24",
-"./paint.js":"./paint.js?v=24",
-"./particles.js":"./particles.js?v=24",
-"./person.js":"./person.js?v=24",
-"./props.js":"./props.js?v=24",
-"./sound.js":"./sound.js?v=24",
-"./store.js":"./store.js?v=24",
-"./village.js":"./village.js?v=24",
-"./winter.js":"./winter.js?v=24"}}</script>
+"./animals.js":"./animals.js?v=25",
+"./carol.js":"./carol.js?v=25",
+"./coat.js":"./coat.js?v=25",
+"./config.js":"./config.js?v=25",
+"./deer.js":"./deer.js?v=25",
+"./evening.js":"./evening.js?v=25",
+"./edge.js":"./edge.js?v=25",
+"./gaze.js":"./gaze.js?v=25",
+"./look.js":"./look.js?v=25",
+"./main.js":"./main.js?v=25",
+"./orbit.js":"./orbit.js?v=25",
+"./pace.js":"./pace.js?v=25",
+"./paint.js":"./paint.js?v=25",
+"./particles.js":"./particles.js?v=25",
+"./person.js":"./person.js?v=25",
+"./props.js":"./props.js?v=25",
+"./sound.js":"./sound.js?v=25",
+"./store.js":"./store.js?v=25",
+"./village.js":"./village.js?v=25",
+"./winter.js":"./winter.js?v=25"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=24">
-<link rel="modulepreload" href="./winter.js?v=24">
+<link rel="modulepreload" href="./main.js?v=25">
+<link rel="modulepreload" href="./winter.js?v=25">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -252,6 +260,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');document.querySelector('meta[name=theme-color]').content='#6f5a86';setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=24" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=25" onerror="lift()"></script>
 </body>
 </html>

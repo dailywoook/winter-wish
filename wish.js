@@ -2,6 +2,7 @@
 // 장면은 '네 계절'의 겨울을 눈 덮인 들판과 언 강으로 넓힌 것이고, 소원은 그 위에 붙는 작은 불빛으로 그린다
 import * as THREE from 'three';
 import * as db from './store.js';
+import { makeEdge } from './edge.js';
 
 const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
 const HELLO = 'hello'; // 초대 링크로 들어왔다는 표시
@@ -74,7 +75,7 @@ function arrange() { view?.world?.()?.show(wishes.slice(-SHOWN)); }
 const v3 = new THREE.Vector3();
 function place() {
   const world = view?.world?.(); if (!world) return;
-  const cam = world.camera, W = innerWidth, H = innerHeight;
+  const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
   for (const w of world.wishes) {
     const el = els.get(w.id); if (!el) continue;
     v3.set(w.x, w.y + .24 + w.up, w.z).project(cam);
@@ -327,12 +328,13 @@ $('saveShot').addEventListener('click', async () => {
 /* ---------- 장면 시작 ---------- */
 // 밝은 시간에는 유리 단추를 조금 더 어둡게 해 흰 글자가 읽히게 한다
 let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v !== tint) document.documentElement.style.setProperty('--glass', tint = v); };
+const edge = makeEdge(canvas);
 (async () => {
   try {
     const [{ start }, { makeSound }, { makeCarol }] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js')]), sound = makeSound(makeCarol);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); },
+      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); if (canvas.classList.contains('on')) edge.frame(); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
