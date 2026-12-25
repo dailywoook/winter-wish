@@ -765,8 +765,8 @@ export async function make(renderer, canvas, still, opt = {}) {
     main.forEach((v, i) => { cells[i] = !!v; }); }
   const straight = (a, b) => !block.some(([bx, bz, r]) => { const dx = b[0] - a[0], dz = b[1] - a[1], k = max(0, min(1, ((bx - a[0]) * dx + (bz - a[1]) * dz) / (dx * dx + dz * dz || 1))); return hypot(a[0] + dx * k - bx, a[1] + dz * k - bz) < r + .27; });
   const closest = (x, z, ok) => { let best = -1, l = 1e9; for (let i = 0; i < cells.length; i++) if (ok(i)) { const [a, b] = spotOf(i), d = hypot(a - x, b - z); if (d < l) { l = d; best = i; } } return best; };
-  const route = (x, z) => {
-    const from = [me.x, me.z]; if (open(x, z, .27) && straight(from, [x, z])) return [[x, z]];
+  const route = (x, z, from = [me.x, me.z]) => {
+    if (open(x, z, .27) && straight(from, [x, z])) return [[x, z]];
     const first = closest(...from, i => cells[i]), cost = new Float32Array(cells.length).fill(1e9), prev = new Int32Array(cells.length).fill(-1), rings = [[first]]; cost[first] = 0; // 가까운 칸부터 차례로 넓혀 간다
     for (let q = 0; q < rings.length; q++) for (const i of rings[q] || []) {
       if (floor(cost[i] * 2) !== q) continue; const cx = i % NX, cz = floor(i / NX);
@@ -1110,6 +1110,10 @@ export async function make(renderer, canvas, still, opt = {}) {
     // 세로 1080×1920으로 한 장 그려 옮겨 담게 하고, 바로 원래 화면으로 돌아온다
     photo(copy) { photo = true; try { resize(); draw(0); copy(canvas); } finally { photo = null; resize(); draw(0); } },
     free: (a, b) => open(...b) && straight(a, b), // a에서 b까지 막힌 것이 없는가
+    way: (a, b) => { // 눈밭으로만 a에서 b까지 가는 길. 얼음을 지나야 하면 없다
+      if (!open(...b) || riverDist(...b) < .5) return null; const w = route(...b, a); let at = a;
+      for (const q of w) { const n = Math.ceil(hypot(q[0] - at[0], q[1] - at[1]) / .3); for (let i = 1; i <= n; i++) if (riverDist(at[0] + (q[0] - at[0]) * i / n, at[1] + (q[1] - at[1]) * i / n) < .3) return null; at = q; }
+      return w.length && hypot(at[0] - b[0], at[1] - b[1]) < .3 ? w : null; },
     crown: out => { person.head.getWorldPosition(out); out.y += .39; return out; }, // 내 머리 위의 자리
     guests, // 함께 걷는 사람들. 내 자리와 움직임은 here로 알린다
     here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0, d: me.fall ? me.dir : null }),
