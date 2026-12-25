@@ -4,7 +4,7 @@ const LOUD = .55;
 
 export function makeSound(makeMusic) { // makeMusic: 바탕에 깔 음악(없어도 된다)
   const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return null;
-  let ctx = null, music = null, on = true, limit, out, wet, noise, wind, gust, hiss, river, brook, glide, air, count = null, time = 0, drop = 1, was = '';
+  let ctx = null, music = null, on = true, limit, out, wet, noise, wind, gust, hiss, river, brook, glide, air, count = null, time = 0, drop = 1, blaze, snap = 0, was = '';
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   const filter = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
   const hum = (buffer, to, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, random() * 3); return s; };
@@ -27,6 +27,8 @@ export function makeSound(makeMusic) { // makeMusic: 바탕에 깔 음악(없어
     hiss = gain(0, out); air = filter('bandpass', 2400, .5, hiss); hum(noise[0], air, .8);
     // 시냇물: 흐르는 소리 두 겹. 방울 소리는 따로 얹는다
     river = gain(0, out); hum(noise[1], filter('bandpass', 620, .6, gain(1.5, river)), 1.1); brook = gain(.2, river); hum(noise[0], filter('bandpass', 1900, .8, brook), .7);
+    // 모닥불: 낮게 웅웅거리는 불길. 타닥거리는 소리는 따로 얹는다
+    blaze = gain(0, out); hum(noise[1], filter('lowpass', 260, .5, blaze), .9);
     // 얼음 위를 미끄러지는 소리
     music = makeMusic?.(ctx, out);
     wet = gain(0, out); glide = filter('bandpass', 2600, 1.1, wet); hum(noise[0], glide);
@@ -62,6 +64,8 @@ export function makeSound(makeMusic) { // makeMusic: 바탕에 깔 음악(없어
       const blow = .5 + .3 * sin(time * .37) + .2 * sin(time * .83 + 1.3), fine = .5 + .5 * sin(time * .61 + 2) * sin(time * .23);
       ease(wind.gain, ear.wind * (.12 + .3 * blow * blow)); ease(gust.frequency, 210 + 260 * blow); ease(hiss.gain, (season === 'winter' ? .012 : .03) * ear.wind * (.25 + fine)); ease(air.frequency, 1700 + 1500 * fine);
       ease(river.gain, ear.river * .25, .5); if (ear.river) { ease(brook.gain, .13 + .07 * sin(time * 1.9) * sin(time * .7)); if ((drop -= dt) < 0) { drop = random() ** 2 * .5; const f = between(380, 1150); tone({ f, to: f * between(1.3, 1.9), v: between(.006, .026), len: between(.04, .11), pan: between(-.6, .6) }); } }
+      const near = ear.fire || 0; ease(blaze.gain, near * (.2 + .06 * sin(time * 5.3) * sin(time * 1.7)), .25);
+      if (near > .02 && (snap -= dt) < 0) { snap = random() ** 2 * .55 + .04; const hard = random() ** 3, side = ear.fireX * .6; puff({ f: between(1100, 3600), q: 1.6, v: near * (.1 + .4 * hard), up: .001, len: between(.012, .04), pan: side }); if (hard > .35) grains(4, .12, near * .22, 1800, 5200, side); }
       const ice = ear.kind === 'ice'; ease(wet.gain, ice ? min(.075, v * .035) + (ear.spin ? .05 : 0) : 0, .08); if (ice) ease(glide.frequency, 1900 + 620 * v, .1);
       const n = ear.step(); if (was !== season) { was = season; count = n; }
       if (n !== count) { count = n; if (ice ? ear.push > .12 : v > .2) foot[ear.kind](1.5 * (ice ? .5 + .6 * min(1, ear.push) : .5 + .5 * min(1, v / 2.4) + random() * .12), pan); }

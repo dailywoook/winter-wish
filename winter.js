@@ -13,6 +13,7 @@ import { leafage, unseen } from './props.js';
 import { CABINS, PROPS, WIDE, makeVillage, spread as wider } from './village.js';
 import { EDGE, GLIM, MOON, dimmer, evening, reach } from './evening.js';
 import { makeGaze } from './gaze.js';
+import { FIRE, HEARTH, makeCampfire } from './campfire.js';
 import { among, makeParticles } from './particles.js';
 import { facing, makeRig } from './orbit.js';
 
@@ -345,7 +346,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   const place = (o, x, z, ry = 0, s = 1) => { o.position.set(x, ground(x, z) - .02, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); return o; };
   // 뭉게 나무: 강을 따라 양쪽에 비스듬히 줄지어 선다. [강을 따라 잰 자리, 강 가운데에서 떨어진 거리, 크기]
   const SMALL = [[2.1, 23, -9.9, 4.9], [1.8, 29, 9.8, 7.3], [2.2, 31, -9.4, -7.4], [2, 41, 5.9, -10.9], [1.9, 53, 11.2, -1.9]].map(([h, s, x, z]) => [h, s, x * WIDE, z * WIDE]); // 들판의 작은 전나무: [높이, 씨앗, x, z]
-  const clear = (x, z, r) => riverDist(x, z) > .9 && hypot(x - START[0], z - START[1]) > r && hypot(x - FIR[0], z - FIR[1]) > 4.6 && hypot(x - SNOWMAN[0], z - SNOWMAN[1]) > 1.8
+  const clear = (x, z, r) => riverDist(x, z) > .9 && !HEARTH.some(([fx, fz]) => hypot(x - fx, z - fz) < 1) && hypot(x - FIRE[0], z - FIRE[1]) > 2 && hypot(x - START[0], z - START[1]) > r && hypot(x - FIR[0], z - FIR[1]) > 4.6 && hypot(x - SNOWMAN[0], z - SNOWMAN[1]) > 1.8
     && !CABINS.some(([cx, cz]) => hypot(x - cx, z - cz) < 3.1 || z > cz && z - cz < 6 && abs(x - cx) < 2.4) && !SMALL.some(([, , fx, fz]) => hypot(x - fx, z - fz) < 1.7) && ![PROPS.sleigh, PROPS.sled, PROPS.wood, ...PROPS.nut, ...PROPS.cane, ...PROPS.gifts, ...PROPS.ball, ...PROPS.posts.flat()].some(([px, pz]) => hypot(x - px, z - pz) < 1.5);
   let ti = 0;
   for (const [s, n, k] of [[-13.4, -4.6, 1.35], [-10.4, -5.2, 1.15], [-7.6, -5.6, 1.3], [4.4, -4.6, 1.15], [7.4, -4.8, 1.4], [10.4, -4.7, 1.25], [13.6, -5.4, 1.45], [16.8, -4.9, 1.3], [20, -5.6, 1.4],
@@ -450,6 +451,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const glow = s => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, transparent: true, fog: false })); o.scale.setScalar(s); scene.add(o); return o; };
+
+  await rest();
+  const fire = makeCampfire({ scene, add, paint, height: ground, snowSlab, glow, glowTex, block, SNOW, far: FAR }), hearths = [...homes, fire];
 
   /* 두고 간 소원: 붓칠한 종이등과 선물 상자. 불빛은 화면 가까이 있는 것부터 눈과 얼음을 비춘다 */
   await rest();
@@ -685,7 +689,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   ] }); let beatOf = 0, out_ = false;
   const dim = dimmer(scene);
   // 가까이 있는 나무와 전나무, 두고 온 불빛을 둘러본다
-  const gaze = makeGaze(() => [{ x: FIR[0], z: FIR[1], y: 5.5, big: 12 }, ...wishes.map(w => ({ x: w.x, z: w.z, y: w.y + .2 + w.up })), ...herd.map(d => ({ x: d.x, z: d.z, y: d.y + 1.1 * d.size, big: 7 })),
+  const gaze = makeGaze(() => [{ x: fire.x, z: fire.z, y: fire.lamp.y, big: 7 }, { x: FIR[0], z: FIR[1], y: 5.5, big: 12 }, ...wishes.map(w => ({ x: w.x, z: w.z, y: w.y + .2 + w.up })), ...herd.map(d => ({ x: d.x, z: d.z, y: d.y + 1.1 * d.size, big: 7 })),
     ...block.filter(([x, z]) => hypot(x - me.x, z - me.z) < 9).map(([x, z]) => ({ x, z, y: ground(x, z) + 1, big: 9 }))]);
 
   /* ---------- 걷기와 미끄러지기 ---------- */
@@ -831,6 +835,7 @@ export async function make(renderer, canvas, still, opt = {}) {
 
     // 목도리: 첫 마디를 목에 두른 부분 안쪽에 묶어 두고, 나머지는 끌려오며 코트 겉면을 따라 흐른다
     for (const d of herd) d.step(dt, time, me, print);
+    if (hypot(fire.x - cen.x, fire.z - cen.z) < 14) fire.sparks(dt, specksOn.toss);
     for (const h of homes) if (hypot(h.x - cen.x, h.z - cen.z) < 13 && Math.random() < dt * 2.2) specksOn.toss(1, h.smoke.toArray(), [.22, .5, .05], { color: ['#d9cdf0', '#efe6fa'], shape: 'mist', size: [.26, .42], life: [3, 4.6], fall: -.04, wide: .12, spot: .06 }); // 굴뚝 연기
     if (!shut) intro = max(0, intro - dt / (hurry ? 1.6 : 8)); // 가림막이 걷힐 때부터 다가간다
     setPose(); person.top.updateWorldMatrix(true, false); toBody.copy(person.top.matrixWorld).invert();
@@ -941,8 +946,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     post.uniforms.f.value = mix(camera.position.distanceTo(R.position), 33, smooth(1, 4, hypot(view.px, view.pz))); /* 멀리 옮겨 보면 보고 있는 곳에 초점을 맞춘다 */ iu.t.value = time;
 
     sparkle.value = time; lamps.value[SLOTS + 1].set(FIR[0], ground(...FIR) + 2.4, FIR[1] + 3.2, 2.2 + .2 * sin(time * 2.1) + .14 * sin(time * 3.7)); // 전나무 전구의 빛이 눈에 번진다
-    { const far = homes.map(h => [hypot(h.x - cen.x, h.z - cen.z), h]).sort((a, b) => a[0] - b[0]); // 가까운 두 집의 불빛이 문 앞의 눈을 비춘다
-      for (let i = 0; i < 2; i++) { const [l, h] = far[i]; lamps.value[SLOTS + 2 + i].set(h.lamp.x, h.lamp.y, h.lamp.z, 1.5 * (1 + .5 * dark) * smooth(15, 9, l) * (i ? smooth(0, 2.5, far[2][0] - l) : 1) * (1 + .04 * sin(time * 3.3 + i * 2)) + 1e-4); } }
+    fire.draw(time, dark);
+    { const far = hearths.map(h => [hypot(h.x - cen.x, h.z - cen.z), h]).sort((a, b) => a[0] - b[0]); // 모닥불과 집 가운데 가까운 두 곳의 불빛이 눈을 비춘다
+      for (let i = 0; i < 2; i++) { const [l, h] = far[i]; lamps.value[SLOTS + 2 + i].set(h.lamp.x, h.lamp.y, h.lamp.z, (h === fire ? 1.5 * fire.power : 1.5) * (1 + .5 * dark) * smooth(15, 9, l) * (i ? smooth(0, 2.5, far[2][0] - l) : 1) * (1 + .04 * sin(time * 3.3 + i * 2)) + 1e-4); } }
     ripple = !ripple; // 얼음에 비친 모습은 두 장에 한 번 새로 그린다
     ice.onBeforeRender = fresh || ripple || !dt ? mirror : () => {};
     moving = speed > .015 || me.spinV || me.give || me.fall || me.skid || herd.some(d => d.busy && hypot(d.x - cen.x, d.z - cen.z) < 14);
@@ -1008,7 +1014,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     renderer.setRenderTarget(null); const three = renderer.compileAsync(new THREE.Scene().add(new THREE.Mesh(quad.geometry, live)), postCam);
     await Promise.all([one, two, three]).catch(() => {});
   };
-  const ear = { get kind() { return me.ice > .5 ? 'ice' : 'dry'; }, get x() { return (me.x - look.x) / 4; }, get speed() { return hypot(me.vx, me.vz); }, get push() { return me.careK; }, get spin() { return !!me.spinV || me.skidK > .5; }, step: () => floor(me.ph / PI), river: 0, wind: .75 };
+  const ear = { get kind() { return me.ice > .5 ? 'ice' : 'dry'; }, get x() { return (me.x - look.x) / 4; }, get speed() { return hypot(me.vx, me.vz); }, get push() { return me.careK; }, get spin() { return !!me.spinV || me.skidK > .5; }, step: () => floor(me.ph / PI), river: 0, wind: .75, get fire() { const l = hypot(me.x - fire.x, me.z - fire.z); return smooth(9, 1.2, l) ** 1.6; }, get fireX() { return (fire.x - me.x) / 5; } };
   return { ear, gaze, prepare, deer, herd, get picture() { return target; }, advance, draw, settle, resize, sleep, tap, key, cam, scene, camera, me, wishes, show, // 소원 시안: 저장된 소원을 장면에 놓는다
     mark(id) { const w = wishes.find(w => w.id === id); if (w) { w.mark = time; cam.show(w.x, w.z); } },
     take() { const d = dropped; dropped = null; return d; }, // 방금 불빛을 내려놓은 자리
