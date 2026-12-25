@@ -31,12 +31,12 @@ const FAR = 1; // 이 층에 둔 것은 얼음에 비치지 않는다: 깊은 �
 // 붓질감 look: 1이 100%(처음 시안), 0이면 붓 자국이 없다. 표면 무늬, 붓결, 물감 두께, 색을 뭉치는 붓의 크기가 함께 바뀐다(2026-12-23 40%로 결정)
 // 붓질의 움직임 power: 강도 15%(자국 사이의 차이, 1.1이 100%), 주기 4초(2026-12-23 결정). 긋는 데는 한 주기의 1할을 쓴다
 const BRUSH = { look: .4, power: .165, period: 4, stroke: .1 };
-// 화면 해상도는 어느 기기에서나 같다. 느린 기기에서는 붓 자국 그림과 얼음에 비친 그림만 한 단계씩 줄인다
+// 화면 해상도는 어느 기기에서나 같다. 느린 기기에서는 붓 자국 그림, 얼음에 비친 그림, 그림자를 새로 그리는 횟수(shade: 몇 장에 한 번), 흐림을 재는 점(blur), 가장자리를 다듬는 정도(edge)만 한 단계씩 줄인다
 const SHARP = { dpr: 2, pic: .72 }; // 화면과 밑그림의 해상도
 const QUALITY = [
-  { marks: 0.7, mirror: 0.36 },
-  { marks: 0.6, mirror: 0.28 },
-  { marks: 0.45, mirror: 0.2 },
+  { marks: 0.7, mirror: 0.36, shade: 1, blur: 18, edge: 4 },
+  { marks: 0.6, mirror: 0.28, shade: 2, blur: 14, edge: 4 },
+  { marks: 0.45, mirror: 0.2, shade: 2, blur: 10, edge: 2 },
 ];
 
 /* ---------- 도구 ---------- */
@@ -317,6 +317,24 @@ function riverStrip(pad) {
   return g;
 }
 
+// 들판 전체를 덮는 큰 덩어리를 바둑판으로 나눈다. 꼭짓점은 함께 쓰고 그리는 순서만 나누어, 화면(그림자, 얼음에 비친 모습도) 밖의 칸은 그리지 않는다
+function tiles(scene, cell = 9, least = 3000) {
+  const c = new V3(), box = new THREE.Box3();
+  for (const m of [...scene.children]) {
+    const g = m.geometry, p = g?.attributes.position, n = g && (g.index ? g.index.count : p.count);
+    if (!m.isMesh || m.isInstancedMesh || !m.frustumCulled || m.children.length || n < least * 3 || m.position.lengthSq() || m.rotation.x || m.rotation.y || m.rotation.z) continue;
+    const at = g.index ? i => g.index.getX(i) : i => i, bins = new Map();
+    for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), d = at(i + 2), k = floor((p.getX(a) + p.getX(b) + p.getX(d)) / 3 / cell) * 1000 + floor((p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3 / cell); let l = bins.get(k); if (!l) bins.set(k, l = []); l.push(a, b, d); }
+    for (const l of bins.values()) {
+      const part = new THREE.BufferGeometry(); for (const k in g.attributes) part.setAttribute(k, g.attributes[k]);
+      part.setIndex(p.count > 65535 ? new THREE.Uint32BufferAttribute(l, 1) : new THREE.Uint16BufferAttribute(l, 1));
+      box.makeEmpty(); for (const i of l) box.expandByPoint(c.fromBufferAttribute(p, i)); part.boundingBox = box.clone(); part.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const o = new THREE.Mesh(part, m.material); o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.renderOrder = m.renderOrder; o.layers.mask = m.layers.mask; scene.add(o);
+    }
+    scene.remove(m);
+  }
+}
+
 /* ---------- 장면 ---------- */
 export async function make(renderer, canvas, still, opt = {}) {
   const rest = opt.rest || (() => {});
@@ -334,7 +352,7 @@ export async function make(renderer, canvas, still, opt = {}) {
 
   // 눈 덮인 들판. 강가는 얼음 밑으로 낮게 내려간다
   await rest();
-  const land = new THREE.PlaneGeometry(2, 2, 350, 260).rotateX(-PI / 2), lp = land.attributes.position;
+  const land = new THREE.PlaneGeometry(2, 2, 260, 194).rotateX(-PI / 2), lp = land.attributes.position;
   await rest();
   for (let i = 0; i < lp.count; i++) { const u = lp.getX(i), v = lp.getZ(i), x = 44 * u * (.4 + .6 * u * u), z = 34 * v * (.33 + .67 * v * v); /* 걸어 다니는 들판과 강가는 촘촘하게 */ lp.setX(i, x); lp.setZ(i, z); lp.setY(i, ground(x, z)); }
   await rest();
@@ -455,6 +473,8 @@ export async function make(renderer, canvas, still, opt = {}) {
   await rest();
   const fire = makeCampfire({ scene, add, paint, height: ground, snowSlab, glow, glowTex, block, SNOW, far: FAR }), hearths = [...homes, fire];
 
+  await rest(); tiles(scene);
+
   /* 두고 간 소원: 붓칠한 종이등과 선물 상자. 불빛은 화면 가까이 있는 것부터 눈과 얼음을 비춘다 */
   await rest();
   const WISHES = 60, SLOTS = 8, things = { lamp: crowd(scene, paperLamp(), WISHES), gift: crowd(scene, wishBox(), WISHES) };
@@ -497,7 +517,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   const white = new THREE.MeshBasicMaterial({ color: '#fff4e6', fog: false, depthWrite: false });
   await rest();
   const flakes = Array.from({ length: 600 }, () => [between(-11, 11), between(0, 11), between(-11, 11), .014 + .034 * rnd() ** 2.2, between(.45, .95), between(0, 6)]);
-  const flakeMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), white, flakes.length); flakeMesh.frustumCulled = false; flakeMesh.layers.set(FAR); scene.add(flakeMesh);
+  const flakeMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), white, flakes.length); flakeMesh.frustumCulled = false; flakeMesh.layers.set(FAR); scene.add(flakeMesh);
   const dust = Array.from({ length: 60 }, () => ({ p: new V3(0, -9, 0), v: new V3(), life: 0 })); let di = 0;
   const dustMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({ color: '#e9e2ff', fog: false }), dust.length); dustMesh.frustumCulled = false; scene.add(dustMesh);
 
@@ -518,7 +538,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   /* 붓질: 회고 시안에서 가져와, 매 순간 바뀌는 장면에 맞게 고쳤다.
      배경의 붓 자국은 빙판의 한 점에, 사람의 붓 자국은 사람에게 묶어 두어 서로 끌려다니지 않는다 */
   const half = opt => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, ...opt });
-  const T0 = half(), T1 = half(), T2 = half(), T3 = half(), F0 = half(), F1 = half(), color0 = half(), flow0 = half({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const T0 = half(), T1 = half(), T2 = half(), T3 = half(), F0 = half(), F1 = half(), color0 = half({ type: THREE.UnsignedByteType }), flow0 = half({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const marks = half({ minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), hair = half({ type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); post.uniforms.bl.value = T3.texture;
   let flowNow = F0, flowOld = F1;
   const full = (frag, uniforms, defines = {}) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, defines, uniforms, vertexShader: FULL_QUAD, fragmentShader: frag });
@@ -613,7 +633,8 @@ export async function make(renderer, canvas, still, opt = {}) {
   function sizeBrush(w, h, q) {
     const a = max(1, floor(w * SHARP.pic)), b = max(1, floor(h * SHARP.pic));
     for (const t of [T0, color0, flow0]) t.setSize(a, b);
-    for (const t of [T1, T2, T3, F0, F1]) t.setSize(max(1, a >> 1), max(1, b >> 1));
+    T3.setSize(max(1, a >> 1), max(1, b >> 1)); for (const t of [T1, T2, F0, F1]) t.setSize(max(1, a >> 2), max(1, b >> 2)); // 붓이 눕는 방향은 넓게 뭉갠 값이라 작게 구해도 같다
+    if (soften.defines.BLUR !== q.blur) { soften.defines.BLUR = q.blur; soften.needsUpdate = true; }
     LV.tx.value.set(1 / a, 1 / b); hair.setSize(w, h); marks.setSize(max(1, floor(W * q.marks)), max(1, floor(HH * q.marks)));
   }
   const onScreen = (p, out) => { p.project(camera); return out.set((p.x * .5 + .5) * W, (p.y * .5 + .5) * HH); }, spot = new V3(), was = new THREE.Vector2();
@@ -640,6 +661,10 @@ export async function make(renderer, canvas, still, opt = {}) {
     pass(live, out);
   }
 
+  // 화면의 한 부분(0~1)이 어떤 색인지 읽는다. 그래픽 카드를 기다리지 않게 작은 그림에 옮겨 두고 준비되면 받는다
+  const swatch = new THREE.WebGLRenderTarget(8, 2, { depthBuffer: false }), peek = full('uniform sampler2D c;uniform vec4 r;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(c,r.xy+v*r.zw).rgb,1.);}', { c: { value: color0.texture }, r: { value: new THREE.Vector4() } }), seen = new Uint8Array(64);
+  const colorAt = async (x, y, w, h) => { peek.uniforms.r.value.set(x, y, w, h); pass(peek, swatch); renderer.setRenderTarget(null); await renderer.readRenderTargetPixelsAsync(swatch, 0, 0, 8, 2, seen); return seen; };
+
   // 큰 트리의 별과 사람이 함께 들어오는 구도: 별은 화면의 up 높이에, 사람은 down 높이에 온다(가운데가 0, 위 끝이 1)
   const overview = (up, down) => {
     const c = cos(pitch), n = sin(pitch), at = (y, z) => { const v = y * c - z * n, d = 33 - (y * n + z * c); return [v, d]; };
@@ -664,9 +689,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     const w = max(1, floor(W * pr)), h = max(1, floor(HH * pr));
     if (canvas.width !== w || canvas.height !== h) renderer.setDrawingBufferSize(W, HH, pr); // 크기가 그대로면 건드리지 않는다. 다시 정하면 화면이 한 번 지워진다
     const tw = max(1, floor(w * SHARP.pic)), th = max(1, floor(h * SHARP.pic));
-    const same = !slept && target && target.width === tw && target.height === th; slept = false;
+    const same = !slept && target && target.width === tw && target.height === th && target.samples === q.edge; slept = false;
     if (!same) { if (target) { target.depthTexture.dispose(); target.dispose(); }
-      target = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(tw, th) }); }
+      target = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, samples: q.edge, depthTexture: new THREE.DepthTexture(tw, th) }); }
     ice.getRenderTarget().setSize(max(1, floor(w * q.mirror)), max(1, floor(h * q.mirror)));
     post.uniforms.a.value = target.texture; post.uniforms.d.value = target.depthTexture;
     post.uniforms.px.value.set(1 / W, 1 / HH); post.uniforms.size.value.set(W, HH);
@@ -954,7 +979,8 @@ export async function make(renderer, canvas, still, opt = {}) {
     ripple = !ripple; // 얼음에 비친 모습은 두 장에 한 번 새로 그린다
     ice.onBeforeRender = fresh || ripple || !dt ? mirror : () => {};
     moving = speed > .015 || me.spinV || me.give || me.fall || me.skid || herd.some(d => d.busy && hypot(d.x - cen.x, d.z - cen.z) < 14);
-    renderer.shadowMap.needsUpdate = fresh || stir || moving; stir = false; const first = fresh; fresh = false; OWN.value.copy(R.matrixWorld).invert();
+    // 휴대폰에서는 그림자를 두 장에 한 번, 얼음에 비친 모습과 번갈아 그려 한 장에 일이 몰리지 않게 한다
+    stir ||= moving; const cast = fresh || !dt || stir && (QUALITY[level].shade < 2 || !ripple); renderer.shadowMap.needsUpdate = cast; if (cast) stir = false; const first = fresh; fresh = false; OWN.value.copy(R.matrixWorld).invert();
     renderer.setRenderTarget(target); renderer.render(scene, camera);
     brush(dt, first);
   }
@@ -1017,7 +1043,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     await Promise.all([one, two, three]).catch(() => {});
   };
   const ear = { get kind() { return me.ice > .5 ? 'ice' : 'dry'; }, get x() { return (me.x - look.x) / 4; }, get speed() { return hypot(me.vx, me.vz); }, get push() { return me.careK; }, get spin() { return !!me.spinV || me.skidK > .5; }, step: () => floor(me.ph / PI), river: 0, wind: .75, get fire() { const l = hypot(me.x - fire.x, me.z - fire.z); return smooth(9, 1.2, l) ** 1.6; }, get fireX() { return (fire.x - me.x) / 5; } };
-  return { ear, gaze, prepare, deer, herd, get picture() { return target; }, advance, draw, settle, resize, sleep, tap, key, cam, scene, camera, me, wishes, show, // 소원 시안: 저장된 소원을 장면에 놓는다
+  return { ear, gaze, prepare, colorAt, deer, herd, get picture() { return target; }, advance, draw, settle, resize, sleep, tap, key, cam, scene, camera, me, wishes, show, // 소원 시안: 저장된 소원을 장면에 놓는다
     mark(id) { const w = wishes.find(w => w.id === id); if (w) { w.mark = time; cam.show(w.x, w.z); } },
     take() { const d = dropped; dropped = null; return d; }, // 방금 불빛을 내려놓은 자리
     cancel() { me.drop = dropNext = false; dropped = null; },

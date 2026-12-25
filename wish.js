@@ -239,7 +239,7 @@ $('cardDo').addEventListener('click', async () => {
 /* ---------- 관리자 ---------- */
 // 주소 끝에 #admin을 붙이면 비밀번호를 묻는다. #admin-번호는 비밀번호를 처음 정할 때 한 번만 쓰는 주소다
 let ticket = null;
-const isAdmin = on => { admin = on; store.set('admin', on); $('timeBtn').hidden = !on; if (!on) setTime(null); else if (isFinite(asked) && held == null) setTime(asked, true); };
+const isAdmin = on => { admin = on; store.set('admin', on); };
 if (store.get('admin', false) && db.ready) db.admin().then(r => isAdmin(r === 'ok')).catch(() => {});
 function askAdmin(hash) {
   const m = /^admin(?:-([a-f0-9]{32}))?$/.exec(hash); if (!m) return;
@@ -260,9 +260,9 @@ $('adminForm').addEventListener('submit', async e => {
   go.disabled = false;
 });
 
-/* ---------- 시간 바꾸기: 관리자의 화면에서만. 새로 열면 실제 시간으로 돌아간다 ---------- */
+/* ---------- 시간 바꾸기: 누구나 자기 화면에서만. 새로 열면 실제 시간으로 돌아간다 ---------- */
 let day = null, held = null; // day: evening.js
-const asked = parseFloat(new URLSearchParams(location.search).get('hour')); // 주소의 ?hour=15.5도 관리자로 확인된 기기에서만 따른다
+const asked = parseFloat(new URLSearchParams(location.search).get('hour')); // 주소의 ?hour=15.5로도 정한다
 const said = h => { const m = Math.round(h * 60) % 1440, H = m / 60 | 0; return `${H < 6 ? '새벽' : H < 12 ? '오전' : H < 18 ? '오후' : '밤'} ${H % 12 || 12}:${String(m % 60).padStart(2, '0')}`; };
 function setTime(h, now = false) {
   if (h === held && h == null) return; held = h; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -275,6 +275,7 @@ function showTime() {
 $('timeBtn').addEventListener('click', () => { hideCard(); open('time'); showTime(); });
 $('times').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTime(b.value === '' ? null : +b.value); });
 $('timeBar').addEventListener('input', e => setTime(+e.target.value, true));
+if (isFinite(asked)) setTime(asked, true);
 
 /* ---------- 구경하기 ---------- */
 $('seeBtn').addEventListener('click', () => {
@@ -345,14 +346,17 @@ $('saveShot').addEventListener('click', async () => {
 // 밝은 시간에는 유리 단추를 조금 더 어둡게 해 흰 글자가 읽히게 한다
 let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v !== tint) document.documentElement.style.setProperty('--glass', tint = v); };
 const edge = makeEdge();
-// 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 장면을 그린 바로 뒤에 0.4초마다 그 자리의 색을 읽는다
+// 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 0.6초마다 그 자리의 색을 읽는다
 const legible = (() => {
-  const N = 12, M = 3, c = document.createElement('canvas'); c.width = N; c.height = M; const g = c.getContext('2d', { willReadFrequently: true }), lin = v => (v / 255) ** 2.2; let at = 0;
-  return () => {
-    const t = performance.now(), b = $('leave').getBoundingClientRect(), v = canvas.getBoundingClientRect(); if (t - at < 400 || !b.width || !v.width) return; at = t;
-    const k = canvas.width / v.width; g.drawImage(canvas, (b.left - v.left) * k, (b.top - v.top) * k, b.width * k, b.height * k, 0, 0, N, M);
-    const d = g.getImageData(0, 0, N, M).data; let sum = 0, n = 0; for (let y = 0; y < M; y++) for (let x = 3; x < N - 3; x++, n++) { const i = (y * N + x) * 4, over = j => lin(d[i + j] * .7 + 76.5); sum += .2126 * over(0) + .7152 * over(1) + .0722 * over(2); } // 글자가 놓인 가운데만, 흰 바탕 0.3을 얹은 색으로
-    const day = $('leave').classList.contains('day'); $('leave').classList.toggle('day', sum / n > (day ? .25 : .29));
+  const lin = v => (v / 255) ** 2.2; let at = 0, busy = false;
+  return async world => {
+    const t = performance.now(); if (busy || t - at < 600 || !world?.colorAt) return; at = t; busy = true;
+    try {
+      const b = $('leave').getBoundingClientRect(), v = canvas.getBoundingClientRect(); if (!b.width || !v.width) return;
+      const d = await world.colorAt((b.left + b.width * .25 - v.left) / v.width, 1 - (b.bottom - v.top) / v.height, b.width * .5 / v.width, b.height / v.height); // 글자가 놓인 가운데만
+      let sum = 0; for (let i = 0; i < 64; i += 4) { const over = j => lin(d[i + j] * .7 + 76.5); sum += (.2126 * over(0) + .7152 * over(1) + .0722 * over(2)) / 16; } // 흰 바탕 0.3을 얹은 색으로
+      $('leave').classList.toggle('day', sum > ($('leave').classList.contains('day') ? .25 : .29));
+    } catch {} finally { busy = false; }
   };
 })();
 (async () => {
@@ -360,7 +364,7 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); legible(); },
+      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); legible(view?.world?.()); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');

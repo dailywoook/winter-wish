@@ -31,7 +31,7 @@ export function setHour(h) {
 }
 const clock = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
 let since = 0, held = null, gliding = false;
-// 관리자가 고른 시각에 머문다. null이면 실제 시각으로 돌아간다. 그 사이의 하루가 잠깐 흐르듯 이어진다
+// 보는 사람이 고른 시각에 머문다. null이면 실제 시각으로 돌아간다. 그 사이의 하루가 잠깐 흐르듯 이어진다
 export function holdHour(h, now) { held = h; gliding = !now; if (now) setHour(h ?? clock()); }
 export function passEvening(dt) {
   const to = held ?? clock();

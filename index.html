@@ -49,6 +49,7 @@ html.band,.band body,.band body.lit{background:var(--sky)}
 @keyframes drift{from{translate:calc(var(--w)*-1) 0}to{translate:var(--w) 0}}
 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .glass{background:var(--plum);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+@media(pointer:coarse){#top .tool{-webkit-backdrop-filter:none;backdrop-filter:none}} /* 휴대폰에서는 움직이는 풍경 위의 흐림을 매번 다시 계산하지 않게 한다 */
 #card,#toast,#hint,#ask{background:var(--thick)}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
 #title{pointer-events:auto;padding:9px 16px 10px;border-radius:22px}
@@ -112,7 +113,6 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #times button{height:46px;border:1px solid transparent;border-radius:14px;background:rgba(255,243,230,.1);font-size:15px}
 #times button[aria-pressed=true]{border-color:#ffc98a;background:rgba(255,190,120,.2);font-weight:700}
 #timeBar{display:block;width:100%;height:44px;margin:8px 0 0;accent-color:#ffb070;touch-action:pan-y}
-#timeBtn[hidden]{display:none}
 #timeBtn.set{color:#ffc98a}
 .empty{color:var(--soft);font-size:15px;padding:18px 4px}
 .link{display:flex;gap:8px;margin:12px 0 8px}
@@ -165,32 +165,32 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=34를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=35를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=34",
-"./campfire.js":"./campfire.js?v=34",
-"./carol.js":"./carol.js?v=34",
-"./coat.js":"./coat.js?v=34",
-"./config.js":"./config.js?v=34",
-"./deer.js":"./deer.js?v=34",
-"./evening.js":"./evening.js?v=34",
-"./edge.js":"./edge.js?v=34",
-"./gaze.js":"./gaze.js?v=34",
-"./look.js":"./look.js?v=34",
-"./main.js":"./main.js?v=34",
-"./orbit.js":"./orbit.js?v=34",
-"./pace.js":"./pace.js?v=34",
-"./paint.js":"./paint.js?v=34",
-"./particles.js":"./particles.js?v=34",
-"./person.js":"./person.js?v=34",
-"./props.js":"./props.js?v=34",
-"./sound.js":"./sound.js?v=34",
-"./store.js":"./store.js?v=34",
-"./village.js":"./village.js?v=34",
-"./winter.js":"./winter.js?v=34"}}</script>
+"./animals.js":"./animals.js?v=35",
+"./campfire.js":"./campfire.js?v=35",
+"./carol.js":"./carol.js?v=35",
+"./coat.js":"./coat.js?v=35",
+"./config.js":"./config.js?v=35",
+"./deer.js":"./deer.js?v=35",
+"./evening.js":"./evening.js?v=35",
+"./edge.js":"./edge.js?v=35",
+"./gaze.js":"./gaze.js?v=35",
+"./look.js":"./look.js?v=35",
+"./main.js":"./main.js?v=35",
+"./orbit.js":"./orbit.js?v=35",
+"./pace.js":"./pace.js?v=35",
+"./paint.js":"./paint.js?v=35",
+"./particles.js":"./particles.js?v=35",
+"./person.js":"./person.js?v=35",
+"./props.js":"./props.js?v=35",
+"./sound.js":"./sound.js?v=35",
+"./store.js":"./store.js?v=35",
+"./village.js":"./village.js?v=35",
+"./winter.js":"./winter.js?v=35"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=34">
-<link rel="modulepreload" href="./winter.js?v=34">
+<link rel="modulepreload" href="./main.js?v=35">
+<link rel="modulepreload" href="./winter.js?v=35">
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
@@ -201,7 +201,7 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 <header id="top">
   <div id="title" class="glass" hidden><h1 id="name"></h1><p id="tally">불빛을 불러오는 중</p></div>
   <div id="tools">
-  <button id="timeBtn" class="tool glass" type="button" aria-label="시간 바꾸기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></button>
+  <button id="timeBtn" class="tool glass" type="button" aria-label="시간 바꾸기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></button>
   <button id="seeBtn" class="tool glass" type="button" aria-label="남겨진 소원 구경하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
   <button id="askBtn" class="tool glass" type="button" aria-label="친구 초대하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.3 7.6 12 13.2l7.7-5.6"/></svg></button>
   <button id="shotBtn" class="tool glass" type="button" aria-label="스토리용 장면 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg></button>
@@ -288,6 +288,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=34" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=35" onerror="lift()"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
-// 그리는 양을 고른다. 0이 가장 많다. 해상도는 바꾸지 않는다. 화면이 실제로 느릴 때만 낮추고, 여유가 있으면 다시 올린다
+// 그리는 양을 고른다. 0이 가장 많다. 해상도는 바꾸지 않는다. 화면이 실제로 느릴 때만 양을 줄이고, 여유가 있으면 다시 올린다
 export const START = { fine: 0, coarse: 1 }, LOWEST = 2;
 
 export function makePace(level) {
-  const SLOW = 40, OKAY = 36, N = 30; // 한 장에 걸린 시간(ms)의 기준과 한 번에 재는 장수
+  const SLOW = 37, OKAY = 35, N = 30; // 한 장에 걸린 시간(ms)의 기준과 한 번에 재는 장수
   let gaps = [], skip = 45, bad = 0, calm = 0, top = 0, trial = null, stuck = false; // top: 이보다 올리지 않는다
   const move = to => { level = to; gaps = []; bad = calm = 0; skip = 10; return to; };
   return {

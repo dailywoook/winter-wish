@@ -8,7 +8,7 @@ export function makeEdge() {
       const t = performance.now(); if (t - at < 100) return; at = t;
       const d = shown == null ? 0 : Math.abs(hour - shown); if (d > .3) jumped = true;
       if (shown == null || d > .02) { shown = hour; self.paintBand(hour); }
-      // 관리자가 시간을 바꾸면 Safari가 띠의 색을 다시 읽도록 띠를 새것으로 바꿔 끼운다
+      // 시간을 바꾸면 Safari가 띠의 색을 다시 읽도록 띠를 새것으로 바꿔 끼운다
       else if (jumped) { jumped = false; const old = document.getElementById('edge'); old?.replaceWith(old.cloneNode()); }
     },
   };
