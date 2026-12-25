@@ -1,6 +1,7 @@
 // 함께 걷는 사람들: 다른 화면에서 온 자리를 부드럽게 이어 걷게 한다. 한 사람을 그물 하나로 합쳐 한 번에 그린다
 import * as THREE from 'three';
 import { GIVE, makePerson } from './person.js';
+import { KEEPERS } from './keeper.js';
 import { LOOKS } from './look.js';
 const { PI, min, max, hypot, floor, atan2, sin } = Math;
 export const GUESTS = 7; // 한 화면에 함께 보이는 다른 사람의 수
@@ -10,10 +11,11 @@ const CALM = 4.4, SAME = 6.5, SETTLE = 1.2; // 넘어진 사람을 다시 넘어
 const JUMP = 7; // 이보다 멀리 떨어진 자리가 오면 걸어가지 않고 그 자리에서 다시 나타난다
 
 // 코트, 부츠, 얼굴, 등불을 뼈대만 남기고 한 그물로 합친다. 뼈와 재단 자세의 짝을 그대로 옮기므로 몸짓은 주인공과 같다
-function onePiece(look, material) {
+function onePiece(look, material, dress) {
   const plain = (color, o) => { const m = new THREE.MeshBasicMaterial({ color }); if (o?.glow) m.color.set(o.glow).multiplyScalar(2.2); return m; };
   const add = (parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(...pos); m.rotation.set(...rot); typeof scale === 'number' ? m.scale.setScalar(scale) : m.scale.set(...scale); parent.add(m); return m; };
-  const P = makePerson({ add, ball: new THREE.SphereGeometry(1, 16, 12), capsule: (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), paint: plain }, false, look);
+  const ball = new THREE.SphereGeometry(1, 16, 12), P = makePerson({ add, ball, capsule: (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), paint: plain }, false, look);
+  dress?.(P, (to, geo, color, pos, scale, rot, o) => add(to, geo === 'ball' ? ball : geo, plain(color, o), pos, rot, scale));
   const meshes = [], bones = [], inverses = [], pos = [], nor = [], col = [], si = [], sw = [], idx = [], one = new THREE.Matrix4(), rigid = new Map(), v = new THREE.Vector3(), N = new THREE.Matrix3();
   P.root.traverse(o => { if (o.isMesh) meshes.push(o); });
   for (const m of meshes) {
@@ -40,10 +42,10 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
   let moving = false;
   const drop = g => { scene.remove(g.P.root, g.mesh); g.light.removeFromParent(); g.light.material.dispose(); g.mesh.geometry.dispose(); g.mesh.skeleton.dispose(); free.push(g.slot); all.splice(all.indexOf(g), 1); moving = true; };
   function enter(id, no) {
-    const slot = free.pop(); if (slot == null) return null;
+    const slot = free.pop(), K = KEEPERS[no]; if (slot == null) return null;
     const material = paint('#ffffff', { own: tag + slot }); material.vertexColors = true;
-    const { P, mesh } = onePiece(LOOKS.find(l => l[0] === no), material), light = glow(1.25); P.root.scale.setScalar(1.06); scene.add(P.root, mesh);
-    const g = { id, slot, P, mesh, light, came: now(), calm: 0, same: 0, fell: -99, dir: null, lag: .5, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
+    const { P, mesh } = onePiece(K ? K.look : LOOKS.find(l => l[0] === no), material, K?.dress), light = glow(1.25); P.root.scale.setScalar(1.06); scene.add(P.root, mesh);
+    const g = { id, slot, size: 1.06 * (K?.size ?? 1), tall: K?.tall, tip: K?.tip ?? [0, -.212, 0], P, mesh, light, came: now(), calm: 0, same: 0, fell: -99, dir: null, lag: .5, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
     all.push(g); return g;
   }
   // 새 자리 {id, look, t(초), x, z, a, vx, vz, f}. 값의 형식과 범위는 together.js가 먼저 확인한다
@@ -102,8 +104,8 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
   function draw(time, dark, near) {
     for (const g of all) {
       const on = g.buf.length > 0 && near(g); g.mesh.visible = g.light.visible = on; if (!on) continue;
-      const s = smooth(0, 1, g.show); pose(g.P, g, { ...quiet, breath: sin(time * 1.9 + g.slot) }); g.P.root.scale.setScalar(1.06 * max(.001, s)); g.P.root.updateMatrixWorld(true); owns[g.slot].value.copy(g.P.root.matrixWorld).invert();
-      g.P.lantern.localToWorld(at.set(0, -.212, 0)); g.light.position.copy(at); g.light.scale.setScalar(1.3 * s * (1 + .07 * sin(time * 7.3 + g.slot * 2)) * (1 + .55 * dark));
+      const s = smooth(0, 1, g.show); pose(g.P, g, { ...quiet, breath: sin(time * 1.9 + g.slot) }); g.P.root.scale.setScalar(g.size * max(.001, s)); g.P.root.updateMatrixWorld(true); owns[g.slot].value.copy(g.P.root.matrixWorld).invert();
+      g.P.lantern.localToWorld(at.set(...g.tip)); g.light.position.copy(at); g.light.scale.setScalar(1.3 * s * (1 + .07 * sin(time * 7.3 + g.slot * 2)) * (1 + .55 * dark));
     }
   }
   return { hear, leave, clear: () => { for (const g of all) g.leaving = true; }, step, draw, all, ready, body, nearest, knock, CALM, get busy() { return moving; } };

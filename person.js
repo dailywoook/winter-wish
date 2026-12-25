@@ -59,12 +59,12 @@ const HIP = .7577, THIGH = .372, SOLE = .105, TOE = .145, HEEL = -.08; // 엉덩
 const WAIST = .92; // 허리띠 높이. 윗몸이 여기서 굽는다
 const BODY = .086; // 윗몸을 띄운 높이
 // 몸통과 소매가 한 벌로 이어진 코트가 어깨(P.arm)와 팔꿈치(P.elbow)를 따라 휜다. 겨울에는 장화 대신 스케이트를 신는다
-export function makePerson({ add, ball, capsule, paint } = paints, skates = false, look = null) { // look: [번호, 옷색, 부츠색]
+export function makePerson({ add, ball, capsule, paint } = paints, skates = false, look = null) { // look: [번호, 옷색, 부츠색, 머리색]
   const FOOT = SOLE + (skates ? .034 : 0), SHIN = HIP - THIGH - FOOT; // 날만큼 발목이 높다
   const root = new THREE.Group(), body = new THREE.Group(), P = { root, body };
   root.rotation.order = 'YXZ';
   root.add(body);
-  const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), coat = look ? look[1] : '#c58a55', hair = '#3a2530', wool = '#f6ead8', skin = '#f0c4a4';
+  const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), coat = look ? look[1] : '#c58a55', hair = look?.[3] ?? '#3a2530', wool = '#f6ead8', skin = '#f0c4a4';
   const part = (pos, scale, color, parent = body, geo = ball, rot, opt) => add(parent, geo, paint(color, { ...opt, own: true }), pos, rot, scale);
   P.knee = []; P.ankle = []; const boots = [];
   P.leg = [-1, 1].map((s, i) => {
