@@ -16,7 +16,7 @@ import { makeGaze } from './gaze.js';
 import { FIRE, HEARTH, makeCampfire } from './campfire.js';
 import { among, makeParticles } from './particles.js';
 import { facing, makeRig } from './orbit.js';
-import { GUESTS, makeGuests } from './guests.js';
+import { WIDTH, GUESTS, makeGuests } from './guests.js';
 
 const { sin, cos, abs, min, max, PI, hypot, exp, floor, sqrt, atan2 } = Math;
 const V3 = THREE.Vector3;
@@ -806,6 +806,7 @@ export async function make(renderer, canvas, still, opt = {}) {
       else { const cap = onIce ? (me.glide ? max(MOVE.top, speed) : me.hurry ? MOVE.rush : MOVE.careful) : me.cap += ((me.run ? MOVE.run : MOVE.walk) - me.cap) * min(1, dt * 3.2), v = last ? min(cap, onIce ? .15 + dist * .5 : .16 + dist * 1.55) : cap; wx = dx / dist * v; wz = dz / dist * v; }
       // 미끄러지다 무언가에 걸리면 길을 다시 찾고, 그래도 안 되면 그 자리를 도착한 곳으로 삼는다
       if (me.path.length) { const left = hypot(me.path[0][0] - me.x, me.path[0][1] - me.z); if (left < me.best - .05) { me.best = left; me.stuck = 0; } else if ((me.stuck += dt) > 1.2) { me.stuck = 0; me.best = 99; if (++me.tries > 6) { me.path = []; arrive(); } else me.path = route(...me.path.at(-1)); } }
+      if (guests.all.length) [wx, wz] = around(wx, wz);
     } else me.stuck = 0;
     if (!me.path.length || onIce) me.cap = min(MOVE.run, hypot(me.vx, me.vz)); // 걷기와 달리기는 지금 빠르기에서부터 이어진다
     me.hurry = me.fall ? 0 : max(0, me.hurry - dt); me.hurryK += ((onIce && me.hurry ? 1 : 0) - me.hurryK) * min(1, dt * 6);
@@ -843,8 +844,8 @@ export async function make(renderer, canvas, still, opt = {}) {
     }
     if (onIce) me.ax = me.az = 0;
     me.wasIce = onIce;
-    if (me.face != null) { if (me.fall && me.fall < .4) me.a += wrap(me.face - me.a) * min(1, dt * 14); else me.face = null; } // 부딪힌 쪽을 보며 뒤로 주저앉는다
-    if (me.fall) { me.fall += dt; if (me.fall > MOVE.fall) me.fall = 0; }
+    if (me.dir != null && !me.thud && me.fall > .4) { me.thud = true; const x = me.x + sin(me.dir) * .8, z = me.z + cos(me.dir) * .8; if (onIce) spray(18, x, z, me.vx * .5, me.vz * .5); else specksOn.toss(26, [x, me.y + .1, z], [0, 1, 0], { color: ['#ffffff', '#ece6f4'], shape: 'dot', size: [.03, .075], life: [.5, 1.1], fall: 2.6, wide: 1.5 }); }
+    if (me.fall) { me.fall += dt; if (me.fall > MOVE.fall) { me.fall = 0; me.dir = null; } }
     if (me.spinV) {
       me.spinT += dt / 1.4;
       const k = min(1, me.spinT), e = 1 - (1 - k) ** 2.4;
@@ -857,7 +858,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     { const want = speed > .08 && !me.spinV && !me.fall ? wrap(atan2(me.vx, me.vz) - me.a) * (onIce ? 1.7 : 6.5) : 0; me.turn += (want - me.turn) * min(1, dt * 14); me.a += me.turn * dt; }
     me.yaw += ((wrap(me.a - was) / max(dt, 1e-4)) - me.yaw) * min(1, dt * 4);
     me.x += me.vx * dt; me.z += me.vz * dt;
-    { let [x, z] = keepIn(me.x, me.z); if (me.tries < 2) for (const d of herd) { const bx = x - d.x, bz = z - d.z, l = hypot(bx, bz), R = .2 + .42 * d.size; if (l < R && l > .01) { x = d.x + bx / l * R; z = d.z + bz / l * R; } } /* 사슴은 비켜 간다. 사슴과 소품 사이에 끼어 두 번 길을 다시 찾았다면 지나간다 */ { const nx = x - me.x, nz = z - me.z, l = hypot(nx, nz); if (l > 1e-6) { const into = min(0, (me.vx * nx + me.vz * nz) / l); me.vx -= into * nx / l; me.vz -= into * nz / l; } } /* 부딪힌 쪽으로 가던 힘만 없앤다 */ me.x = x; me.z = z; }
+    { let [x, z] = keepIn(me.x, me.z); if (me.tries < 2) for (const d of herd) { const bx = x - d.x, bz = z - d.z, l = hypot(bx, bz), R = .2 + .42 * d.size; if (l < R && l > .01) { x = d.x + bx / l * R; z = d.z + bz / l * R; } } if (guests.all.length && !(me.fall && me.fall < .3)) { const p = against(x, z, dt); if (p) [x, z] = p; else { x = me.x; z = me.z; } } /* 사슴은 비켜 간다. 사슴과 소품 사이에 끼어 두 번 길을 다시 찾았다면 지나간다 */ { const nx = x - me.x, nz = z - me.z, l = hypot(nx, nz); if (l > 1e-6) { const into = min(0, (me.vx * nx + me.vz * nz) / l); me.vx -= into * nx / l; me.vz -= into * nz / l; } } /* 부딪힌 쪽으로 가던 힘만 없앤다 */ me.x = x; me.z = z; }
     me.y += (surface(me.x, me.z) - me.y) * min(1, dt * 14); // 강가의 턱도 부드럽게 오르내린다
     // 걸음: 눈 위에서만 발을 옮긴다
     me.runK += ((me.ice < .5 && !me.fall ? smooth(2.7, 4.2, speed) : 0) - me.runK) * min(1, dt * 4);
@@ -888,7 +889,7 @@ export async function make(renderer, canvas, still, opt = {}) {
         const l = hypot(p.x, p.z) || 1, R = p.y > 1.2 ? .15 : .21 + .1 * smooth(1.1, .5, p.y);
         if (l < R) { p.x *= R / l; p.z *= R / l; }
         p.applyMatrix4(person.top.matrixWorld);
-        tmp.copy(p).sub(scarf[i - 1]); p.copy(scarf[i - 1]).addScaledVector(tmp, .085 / (tmp.length() || 1));
+        tmp.copy(p).sub(scarf[i - 1]); p.copy(scarf[i - 1]).addScaledVector(tmp, .085 / (tmp.length() || 1)); if (me.dir != null) p.y = max(p.y, me.y + .05);
       }
     }
     for (const o of dust) if (o.life > 0) { o.life -= dt; o.v.y -= 3.2 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < me.y + .01) o.life = 0; }
@@ -898,7 +899,9 @@ export async function make(renderer, canvas, still, opt = {}) {
   const look = { x: START[0], z: START[1] }, cen = { x: START[0], z: START[1] }, view = { px: 0, pz: 0, zoom: 1 }, aim = makeRig(.34, 1.2);
   // 주인공과 함께 걷는 사람들이 같은 몸짓을 쓴다
   function poseOf(person, me, gaze) {
-    const speed = hypot(me.vx, me.vz), down = me.fall, k = me.ice, run = me.runK, go = min(1, speed / .5) * (1 - k) * (down ? 0 : 1), sw = sin(me.ph) * go, spinK = me.spinV ? sin(min(1, me.spinT) * PI) ** .5 : 0;
+    // 사람과 부딪혀 넘어질 때(dir)는 밀린 쪽으로 온몸이 쓰러진다. 쾅 하고 한 번 튀었다가, 누운 채 버둥거리고, 몸을 웅크려 일어난다
+    const shove = me.fall && me.dir != null ? me.fall : 0, rel = shove ? wrap(me.dir - me.a) : 0, lie = shove ? min(1, shove / .42) ** 2 * (1 - .13 * sin(min(1, max(0, shove - .42) / .3) * PI)) * (1 - smooth(1.5, 2.35, shove)) : 0, on = -cos(rel), side = sin(rel), rear = max(0, on), front = max(0, -on), curl = shove ? smooth(1.35, 2.1, shove) * (1 - smooth(2.45, 3.3, shove)) : 0, kick = lie * sin(shove * 13) * smooth(1.5, .5, shove);
+    const speed = hypot(me.vx, me.vz), down = shove ? 0 : me.fall, k = me.ice * (1 - lie), run = me.runK, go = min(1, speed / .5) * (1 - k) * (me.fall ? 0 : 1), sw = sin(me.ph) * go, spinK = me.spinV ? sin(min(1, me.spinT) * PI) ** .5 : 0;
     const R = person.root, c = giving(me.give), b = gaze.breath * gaze.calm;
     // 넘어짐: 뒤로 휘청이며 팔을 들고, 엉덩방아를 찧은 채 미끄러지다가, 두 손을 짚고 일어선다
     const sit = down ? smooth(.08, .5, down) * (1 - smooth(MOVE.fall - 1.1, MOVE.fall - .15, down)) : 0, flail = down ? sin(min(1, down / .55) * PI) : 0, rise = down ? sin(smooth(MOVE.fall - 1.4, MOVE.fall - .1, down) * PI) : 0;
@@ -921,6 +924,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     } else if (k < .5) person.gait(me.ph, 1.4 + 1.2 * run, .15 + .85 * run, go / max(.5, 1 - k));
     else if (me.careK > .05 && !me.spinV) person.gait(me.ph, .62 + .5 * me.hurryK, .3 * me.hurryK, me.careK); // 얼음 위 조심 걸음: 보폭은 짧고 발은 낮게
     else { const t = me.spinV ? 0 : .25 + .75 * min(1, speed / .9); person.foot(0, .13 * t, 0, 0, -.09); person.foot(1, -.13 * t, 0, 0, .09); }
+    if (lie > .01 || curl > .01) { // 뒤로 넘어지면 두 다리가 번쩍 들리고, 앞이나 옆으로 넘어지면 뒤로 버둥거린다
+      person.pelvis(-.34 * curl, -.06 * curl, .5 * curl); const l = lie, up = (.16 + .3 * rear) * l; person.foot(0, .1 * curl + l * (.42 * rear - .16 * front + .1 * kick), up * .55 + .1 * l * kick, 0, -.1 - .14 * l); person.foot(1, -.12 * curl + l * (.3 * rear - .05 * front - .1 * kick), up * .3 - .1 * l * kick, 0, .1 + .14 * l);
+    }
     const swing = .38 + .55 * run, up = flail * (1 - sit);
     person.arm[0].rotation.set(-.7 * wx + swing * sw - 2 * up + .85 * sit - 1.1 * rise - arms * (1.25 + 1.05 * sin(u * 12.5)) + .7 * hy * sin(me.ph), 0, -.09 - .7 * k * (1 - sit) - .75 * spinK - .022 * b + .12 * wob - .5 * up - .25 * sit - .75 * arms);
     person.elbow[0].rotation.x = -.25 - .2 * abs(sw) - .25 * k * (1 - sit) - .9 * run * go + .2 * sit + .3 * arms;
@@ -928,6 +934,14 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.elbow[1].rotation.x = -.96 + .4 * c + .45 * spinK + .5 * up + .3 * sit + .6 * arms;
     person.hang(.12 * sw + .1 * min(1, speed / 2) + sin(time * 2) * .05 + .4 * flail * sin(down * 11) + .45 * arms * sin(u * 11), -.22 * spinK + .1 * wob + .25 * tilt);
     person.head.rotation.x = .04 - .6 * wx + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .36 * gaze.calm) * (1 - sit) + (.12 + .07 * run) * sw + .08 * care * step; person.head.rotation.z = -.6 * wz;
+    if (shove) {
+      const l = lie, reach = max(l, .8 * sin(min(1, shove / .4) * PI)); // 두 팔은 넘어지는 쪽으로 뻗거나 활짝 벌어진다
+      person.bend(.55 * curl + (.12 * rear - .2 * front) * l, 0, -.22 * side * l);
+      person.arm[0].rotation.set(-reach * (2.3 * front + .5 * rear + .9 * abs(side)) - .8 * curl, 0, -.1 - reach * (.35 + 1.05 * rear + .5 * abs(side)) + .15 * kick); person.elbow[0].rotation.x = -.25 - .3 * front * l - .3 * curl;
+      person.arm[1].rotation.set(-reach * (2.2 * front + .7 * rear + .9 * abs(side)) - .6 * curl, 0, .13 + reach * (.35 + .95 * rear + .5 * abs(side)) - .15 * kick); person.elbow[1].rotation.x = -.6 + .3 * l;
+      person.head.rotation.set(.1 + (.3 * rear - .45 * front) * l + .1 * curl, 0, -.2 * side * l);
+      R.quaternion.premultiply(Q.setFromAxisAngle(tmp.set(cos(me.dir), 0, -sin(me.dir)), l * (1.52 - .05 * rear))); R.position.y += (.05 + .06 * abs(side) + .04 * front) * l; person.hang(.3 * kick, 0); // 밀린 쪽으로 눕힌다
+    }
   }
   const setPose = () => poseOf(person, me, gaze);
   const guests = makeGuests({ scene, paint, glow, owns: DEER.slice(10), tag: 12, pose: poseOf, surface, field: FIELD, icy: (x, z) => riverDist(x, z) < -.1, MOVE });
@@ -1003,16 +1017,33 @@ export async function make(renderer, canvas, still, opt = {}) {
     renderer.setRenderTarget(target); renderer.render(scene, camera);
     brush(dt, first);
   }
-  // 사람끼리 부딪히면 둘 다 뒤로 밀리며 엉덩방아를 찧는다. 한 번 넘어진 뒤에는 한동안 부딪히지 않는다
-  let onBump = null, safe = performance.now() + 5000;
-  function tumble(g, wait, late) {
-    const dx = me.x - g.x, dz = me.z - g.z, l = hypot(dx, dz), ux = l > .01 ? dx / l : -sin(me.a), uz = l > .01 ? dz / l : -cos(me.a);
-    me.fall = 1e-4; me.skid = 0; me.doom = false; me.face = atan2(-ux, -uz); me.vx = ux * 1.5; me.vz = uz * 1.5; me.ax = me.az = 0; me.cap = 0; safe = performance.now() + wait * 1000; stir = true; guests.knock(g, late);
-    specksOn.toss(16, [(me.x + g.x) / 2, me.y + .5, (me.z + g.z) / 2], [0, .9, 0], { color: ['#ffffff', '#ece6f4'], shape: 'dot', size: [.03, .06], life: [.5, 1], fall: 2.4, wide: .9 });
+  // 사람끼리 부딪히면 서로 반대쪽으로 밀리며 철푸덕 쓰러진다. 앞에서 부딪히면 뒤로, 옆이면 반대 옆으로, 뒤에서 받히면 앞으로
+  let onBump = null, safe = performance.now() + 2500;
+  function tumble(g, dir, late) {
+    const ux = sin(dir), uz = cos(dir); me.fall = 1e-4; me.dir = dir; me.skid = 0; me.doom = false; me.vx = ux * 2.3; me.vz = uz * 2.3; me.ax = me.az = 0; me.cap = 0; me.thud = false; safe = performance.now() + guests.CALM * 1000; stir = true; guests.knock(g, wrap(dir + PI), late);
+    specksOn.toss(12, [(me.x + g.x) / 2, me.y + .9, (me.z + g.z) / 2], [0, .6, 0], { color: ['#ffffff', '#ece6f4'], shape: 'dot', size: [.03, .06], life: [.4, .8], fall: 2.4, wide: 1.1 });
   }
   const steady = () => !self.writing?.() /* 글을 쓰는 동안에는 넘어지지 않는다 */ && !me.fall && !me.spinV && !me.give && performance.now() > safe;
-  function bump() { if (!steady()) return; const g = guests.meet(me); if (g) { tumble(g, 8); onBump?.(g.id); } }
-  function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } if (guests.all.length) { guests.step(dt); bump(); } draw(dt); }
+  // 다른 사람의 몸은 어떤 때에도 지나갈 수 없다. 세게 부딪히면 넘어지고, 쉬는 때라면 막히거나 비켜 간다
+  function against(x, z, dt) {
+    for (const g of guests.all) for (const [gx, gz] of guests.body(g)) {
+      let dx = x - gx, dz = z - gz, l = hypot(dx, dz); if (l > WIDTH + .06) continue; if (l < .01) { dx = .01; dz = 0; l = .01; } dx /= l; dz /= l;
+      if ((g.vx - me.vx) * dx + (g.vz - me.vz) * dz > .4 && guests.ready(g) && steady()) { me.x = x; me.z = z; tumble(g, atan2(dx, dz)); onBump?.(g.id); return null; }
+      if (l < WIDTH) { const k = min(WIDTH - l, (hypot(me.vx, me.vz) + .9) * dt); x += dx * k; z += dz * k; }
+    }
+    return keepIn(x, z);
+  }
+  // 넘어뜨리지 않을 사람이 길 앞에 있으면 옆으로 돌아간다. 둘이 마주 오면 저마다 같은 쪽으로 비켜 엇갈린다
+  function around(wx, wz) {
+    const v = hypot(wx, wz); if (v < .01) return [wx, wz]; const ux = wx / v, uz = wz / v;
+    for (const g of guests.all) for (const [gx, gz] of guests.body(g)) {
+      const dx = gx - me.x, dz = gz - me.z, l = hypot(dx, dz), ahead = dx * ux + dz * uz, off = dx * uz - dz * ux; if (l > 1.5 || ahead < 0 || abs(off) > WIDTH + .1 || guests.ready(g) && steady()) continue;
+      const end = me.path.at(-1); if (l < WIDTH + .12 && me.path.length === 1 && hypot(end[0] - gx, end[1] - gz) < WIDTH) { me.path = [[me.x, me.z]]; return [0, 0]; } // 가려던 자리에 사람이 서 있으면 그 앞에서 멈춘다
+      const s = off > .2 ? -1 : 1, k = smooth(1.5, .75, l); return [(ux * (1 - k) + uz * s * k) * v, (uz * (1 - k) - ux * s * k) * v];
+    }
+    return [wx, wz];
+  }
+  function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } if (guests.all.length) guests.step(dt, me); draw(dt); }
 
   let ripple = false; const mirror = ice.onBeforeRender;
   resize();
@@ -1079,9 +1110,11 @@ export async function make(renderer, canvas, still, opt = {}) {
     // 세로 1080×1920으로 한 장 그려 옮겨 담게 하고, 바로 원래 화면으로 돌아온다
     photo(copy) { photo = true; try { resize(); draw(0); copy(canvas); } finally { photo = null; resize(); draw(0); } },
     guests, // 함께 걷는 사람들. 내 자리와 움직임은 here로 알린다
-    here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0 }),
+    here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0, d: me.fall ? me.dir : null }),
     set onBump(f) { onBump = f; },
-    bumped(id) { const g = guests.all.find(g => g.id === id); if (g && steady() && g.apart && hypot(g.x - me.x, g.z - me.z) < 2.5) tumble(g, guests.CALM, true); }, // 상대의 화면에서 먼저 부딪혔다
+    bumped(id, d, first) { const g = guests.all.find(g => g.id === id); if (!g) return; // 상대의 화면에서 먼저 부딪혔다. d는 상대가 쓰러지는 쪽
+      if (me.dir != null && me.fall && me.fall < .5) { if (first && d != null && g.fall) { me.dir = wrap(d + PI); g.dir = d; } return; } // 두 화면에서 함께 부딪혔으면 한쪽의 방향에 맞춘다
+      if (steady() && hypot(g.x - me.x, g.z - me.z) < 3.5) tumble(g, d != null ? wrap(d + PI) : atan2(me.x - g.x, me.z - g.z), true); },
     scatter() { for (let i = 0; i < 40; i++) { const x = START[0] + (Math.random() * 2 - 1) * 2.4, z = START[1] + (Math.random() * 2 - 1) * 1; if (!open(x, z)) continue; look.x = cen.x = me.x = x; look.z = cen.z = me.z = z; me.y = surface(x, z); aim.move(x - START[0], z - START[1]); fresh = true; break; } const end = me.path.at(-1); if (end) for (let i = 0; i < 20; i++) { const x = end[0] + (Math.random() * 2 - 1) * 1.6, z = end[1] + (Math.random() * 2 - 1) * .9; if (open(x, z)) { me.path[me.path.length - 1] = [x, z]; break; } } }, // 여럿이 같은 자리에서 겹쳐 시작하지 않게
     height: surface, field: FIELD, set drop(v) { dropNext = v; }, // 다음 탭에서 내려놓을 것('lamp', 'gift', 없으면 false)
     set shut(v) { shut = v; },

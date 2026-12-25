@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://vgkmoxogtehhzrncoaej.supabase.co" crossorigin>
-<link rel="modulepreload" href="./app.js?v=42">
+<link rel="modulepreload" href="./app.js?v=43">
 <link id="gowun" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" media="print">
 <script>
 // 글꼴 목록을 기다리느라 장면 준비가 늦어지지 않게 한다. 가림막은 글꼴까지 온 뒤에 걷는다(wish.js의 unveil)
@@ -198,7 +198,7 @@ body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=42를 모두 바꾼다 -->
+<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=43를 모두 바꾼다 -->
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
@@ -303,6 +303,6 @@ function lift(){const v=document.getElementById('veil');if(!v||v.className)retur
   setTimeout(()=>{v.remove();openBand(1)},2500)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./app.js?v=42" onerror="lift()"></script>
+<script type="module" src="./app.js?v=43" onerror="lift()"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
 import { GUESTS } from './guests.js';
 import { LOOKS } from './look.js';
 const FULL = GUESTS + 1, ROOMS = 2, IDLE = 30000, GONE = 70000, AWAY = 600000, LATER = 300000; // 방의 정원, 방의 수, 서 있을 때 알리는 간격, 소식이 끊긴 사람을 지우는 때, 오래 만지지 않으면 끊는 때, 자리가 없거나 거듭 실패할 때 다시 살피는 간격
-const every = (n, far) => Math.max(400, n * n * 30) * (far ? 3 : 1); // 걷는 동안 보내는 간격(ms). 다 함께 걸어도 한 방이 1초에 35개를 넘지 않는다. 모두 멀리 있어 화면에 보이지 않으면 더 드물게 보낸다
+const every = (n, d) => d < 5 ? Math.max(220, n * n * 25) : Math.max(400, n * n * 30) * (d > 16 ? 3 : 1); // 걷는 동안 보내는 간격(ms). 다 함께 걸어도 한 방이 1초에 35개를 넘지 않는다. 가까이 있으면 부딪히는 때를 맞추려고 자주, 모두 멀리 있어 화면에 보이지 않으면 더 드물게 보낸다
 const known = new Set(LOOKS.map(l => l[0])), num = (v, a) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= a, round = (v, n) => +v.toFixed(n);
 
 export function walkTogether({ look, state, hear, leave, clear, bumped, field, nearest }) {
@@ -12,17 +12,17 @@ export function walkTogether({ look, state, hear, leave, clear, bumped, field, n
   let path = 'everyone', room = 0, ws = null, joined = false, ref = 0, tries = 0, retry = 0, beat = 0, asked = 0, answer = 0, sent = 0, last = null, touched = performance.now(), stopped = false, alive = true, refused = 0, fresh = false, full = false;
   const topic = () => `realtime:winter-walk-${path}-${room}`;
   const push = (event, payload, to = topic()) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: to, event, payload, ref: String(++ref), join_ref: '1' })); };
-  function say(extra) { const s = state(); if (!s || !joined) return; last = s; sent = performance.now(); push('broadcast', { type: 'broadcast', event: 'p', payload: { i: id, l: look, t: round(sent / 1000, 2), x: round(s.x, 2), z: round(s.z, 2), a: round(s.a, 2), u: round(s.vx, 2), w: round(s.vz, 2), f: s.f, ...extra } }); }
+  function say(extra) { const s = state(); if (!s || !joined) return; last = s; sent = performance.now(); push('broadcast', { type: 'broadcast', event: 'p', payload: { i: id, l: look, t: round(sent / 1000, 2), x: round(s.x, 2), z: round(s.z, 2), a: round(s.a, 2), u: round(s.vx, 2), w: round(s.vz, 2), f: s.f, ...(s.f === 3 && s.d != null && { d: round(s.d, 2) }), ...extra } }); }
   // 누구나 보낼 수 있는 통로라 형식과 범위가 맞는 값만 받는다
   function take(m) {
     if (!m || typeof m !== 'object' || typeof m.i !== 'string' || !/^[a-f0-9]{8}$/.test(m.i) || m.i === id) return;
     if (m.q === 1) { if (fresh) full = true; return; }
     if (m.b === 1) { if (people.delete(m.i)) { leave(m.i); } return; }
-    if (!known.has(m.l) || !num(m.t, 1e8) || !num(m.x, field.x + .5) || !num(m.z, field.z + .5) || !num(m.a, 7) || !num(m.u, 12) || !num(m.w, 12) || ![0, 1, 2, 3, 4, 5].includes(m.f)) return;
+    if (!known.has(m.l) || !num(m.t, 1e8) || !num(m.x, field.x + .5) || !num(m.z, field.z + .5) || !num(m.a, 7) || !num(m.u, 12) || !num(m.w, 12) || ![0, 1, 2, 3, 4, 5].includes(m.f) || m.d !== undefined && !num(m.d, 3.2)) return;
     const now = performance.now(), p = people.get(m.i); if (!p && people.size >= GUESTS) { if (m.h === 1 && id < [...people.keys()].sort()[0] && now - refused > 1000) { refused = now; push('broadcast', { type: 'broadcast', event: 'p', payload: { i: id, q: 1 } }); } return; } // 방이 찼다고 한 사람만 대표로 알린다
     if (p) { p.room = Math.min(6, p.room + (now - p.at) / 180) - 1; if (p.room < 0) { p.room = 0; return; } p.at = now; } else { people.set(m.i, { at: now, room: 5 }); }
-    hear({ id: m.i, look: m.l, t: m.t, x: m.x, z: m.z, a: m.a, vx: m.u, vz: m.w, f: m.f });
-    if (m.f === 3 && m.o === id) bumped(m.i);
+    hear({ id: m.i, look: m.l, t: m.t, x: m.x, z: m.z, a: m.a, vx: m.u, vz: m.w, f: m.f, d: m.d });
+    if (m.f === 3 && m.o === id) bumped(m.i, m.d, m.i < id);
     if (m.h === 1 && !answer) answer = setTimeout(() => { answer = 0; say(); }, 100 + Math.random() * 500); // 새로 온 사람에게 내 자리를 알린다
   }
   function forget() { for (const p of people.keys()) leave(p); people.clear(); clear(); }
@@ -59,7 +59,7 @@ export function walkTogether({ look, state, hear, leave, clear, bumped, field, n
       for (const [p, v] of people) if (now - v.at > GONE) { people.delete(p); leave(p); }
       if (now - touched > AWAY) { alive = false; close(); return; }
       const s = state(); if (!s || !last || !people.size && now - sent < IDLE) return; // 혼자일 때는 걸어도 보내지 않는다
-      const go = Math.hypot(s.vx, s.vz) > .12, went = Math.hypot(last.vx, last.vz) > .12, gap = every(people.size + 1, nearest?.() > 16), turn = go && went && Math.abs(Math.atan2(s.vx * last.vz - s.vz * last.vx, s.vx * last.vx + s.vz * last.vz)) > .5;
+      const go = Math.hypot(s.vx, s.vz) > .12, went = Math.hypot(last.vx, last.vz) > .12, gap = every(people.size + 1, nearest?.() ?? 9), turn = go && went && Math.abs(Math.atan2(s.vx * last.vz - s.vz * last.vx, s.vx * last.vx + s.vz * last.vz)) > .5;
       if (now - sent > (go ? gap : IDLE) || now - sent > gap * .45 && (go !== went || turn || s.f !== last.f)) say();
     },
   };
