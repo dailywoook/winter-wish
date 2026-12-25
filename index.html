@@ -140,30 +140,30 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=20를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=21를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=20",
-"./carol.js":"./carol.js?v=20",
-"./coat.js":"./coat.js?v=20",
-"./config.js":"./config.js?v=20",
-"./deer.js":"./deer.js?v=20",
-"./evening.js":"./evening.js?v=20",
-"./gaze.js":"./gaze.js?v=20",
-"./look.js":"./look.js?v=20",
-"./main.js":"./main.js?v=20",
-"./orbit.js":"./orbit.js?v=20",
-"./pace.js":"./pace.js?v=20",
-"./paint.js":"./paint.js?v=20",
-"./particles.js":"./particles.js?v=20",
-"./person.js":"./person.js?v=20",
-"./props.js":"./props.js?v=20",
-"./sound.js":"./sound.js?v=20",
-"./store.js":"./store.js?v=20",
-"./village.js":"./village.js?v=20",
-"./winter.js":"./winter.js?v=20"}}</script>
+"./animals.js":"./animals.js?v=21",
+"./carol.js":"./carol.js?v=21",
+"./coat.js":"./coat.js?v=21",
+"./config.js":"./config.js?v=21",
+"./deer.js":"./deer.js?v=21",
+"./evening.js":"./evening.js?v=21",
+"./gaze.js":"./gaze.js?v=21",
+"./look.js":"./look.js?v=21",
+"./main.js":"./main.js?v=21",
+"./orbit.js":"./orbit.js?v=21",
+"./pace.js":"./pace.js?v=21",
+"./paint.js":"./paint.js?v=21",
+"./particles.js":"./particles.js?v=21",
+"./person.js":"./person.js?v=21",
+"./props.js":"./props.js?v=21",
+"./sound.js":"./sound.js?v=21",
+"./store.js":"./store.js?v=21",
+"./village.js":"./village.js?v=21",
+"./winter.js":"./winter.js?v=21"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=20">
-<link rel="modulepreload" href="./winter.js?v=20">
+<link rel="modulepreload" href="./main.js?v=21">
+<link rel="modulepreload" href="./winter.js?v=21">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -253,6 +253,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=20" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=21" onerror="lift()"></script>
 </body>
 </html>

@@ -14,6 +14,8 @@ function coatShape() {
   for (let i = 0; i < n; i++) { joint[i * 4] = sk[i * 3]; joint[i * 4 + 1] = sk[i * 3 + 1]; weight[i * 4] = sk[i * 3 + 2] / 255; weight[i * 4 + 1] = 1 - weight[i * 4];
     // 자락은 아래로 갈수록 가까운 쪽 허벅지에 밀려 나간다. 앞자락은 앞으로만, 뒷자락은 뒤로만 밀린다
     const [x, y, z] = [0, 1, 2].map(k => at[i * 3 + k] / COAT.SCALE), w = smooth(.74, .51, y) * smooth(0, .16, Math.abs(z)), l = smooth(-.12, .12, x), f = z > 0 ? 5 : 7;
+    // 허리 위는 윗몸 뼈(9)를 따른다. 허리 둘레에서 조금씩 넘어가 옷이 꺾이지 않고 휜다
+    const u = smooth(WAIST - .17, WAIST + .15, y); for (const j of [0, 1]) if (!joint[i * 4 + j] && u) { weight[i * 4 + 2] += weight[i * 4 + j] * u; weight[i * 4 + j] *= 1 - u; joint[i * 4 + 2] = 9; }
     if (w && Math.abs(x) < .3) { joint.set([0, f, f + 1, 0], i * 4); weight.set([1 - w, w * (1 - l), w * l, 0], i * 4); }
   }
   const g = new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(COAT.idx)), 1));
@@ -54,6 +56,7 @@ function soleShape() { // 앞창은 얇고 뒷굽은 두껍다
 // 불빛을 놓을 때 선 채로 등불을 앞으로 내밀었다가 거둔다. t는 남은 시간
 export const GIVE = 1.5, giving = t => t && smooth(0, .45, GIVE - t) * smooth(0, .8, t);
 const HIP = .7577, THIGH = .372, SOLE = .105, TOE = .145, HEEL = -.08; // 엉덩이 높이, 허벅지, 발목 높이, 발목에서 발끝과 뒤꿈치까지
+const WAIST = .92; // 허리띠 높이. 윗몸이 여기서 굽는다
 const BODY = .086; // 윗몸을 띄운 높이
 // 몸통과 소매가 한 벌로 이어진 코트가 어깨(P.arm)와 팔꿈치(P.elbow)를 따라 휜다. 겨울에는 장화 대신 스케이트를 신는다
 export function makePerson({ add, ball, capsule, paint } = paints, skates = false, look = null) { // look: [번호, 옷색, 부츠색]
@@ -89,24 +92,27 @@ export function makePerson({ add, ball, capsule, paint } = paints, skates = fals
     m.bind(new THREE.Skeleton([k, a], [k, a].map(b => b.matrixWorld.clone().invert())), m.matrixWorld.clone());
   }
   body.position.y = BODY;
-  part([0, .92, 0], [1, 1, .87], look ? shade(coat, .45) : '#8a5438', body, new THREE.TorusGeometry(.17, .017, 8, 36).rotateX(PI / 2));
+  // 윗몸: 허리를 축으로 굽는다. top의 좌표는 곧게 섰을 때 body와 같다
+  const waist = P.waist = new THREE.Group(), top = P.top = new THREE.Group(), belt = new THREE.Group(); waist.rotation.order = 'YXZ'; waist.position.y = belt.position.y = WAIST; top.position.y = -WAIST; waist.add(top); body.add(waist, belt);
+  P.bend = (x, y = 0, z = 0) => { waist.rotation.set(x, y, z); belt.quaternion.identity().slerp(waist.quaternion, .5); };
+  part([0, 0, 0], [1, 1, .87], look ? shade(coat, .45) : '#8a5438', belt, new THREE.TorusGeometry(.17, .017, 8, 36).rotateX(PI / 2));
   P.elbow = [];
   P.arm = [-1, 1].map((s, i) => {
-    const g = new THREE.Group(), e = P.elbow[i] = new THREE.Group(); g.position.set(s * .175, 1.17, 0); body.add(g);
+    const g = new THREE.Group(), e = P.elbow[i] = new THREE.Group(); g.position.set(s * .175, 1.17, 0); top.add(g);
     e.position.set(s * .03, -.2, 0); e.rotation.order = 'ZYX'; e.rotation.z = s * TILT; g.add(e); // x만 돌리면 팔이 뻗은 방향대로 접힌다
     part([s * .0053, -.2128, 0], .045, skin, e);
     return g;
   });
   const hem = [0, 1, 2, 3].map(i => { const g = new THREE.Group(); g.position.set(i % 2 ? .085 : -.085, HIP - BODY, 0); body.add(g); return g; }); // 앞자락 둘, 뒷자락 둘
   // 재단한 자세에서 뼈의 자리를 재어 코트를 입힌다
-  const bones = [body, P.arm[0], P.elbow[0], P.arm[1], P.elbow[1], ...hem];
+  const bones = [body, P.arm[0], P.elbow[0], P.arm[1], P.elbow[1], ...hem, top];
   P.arm.forEach((g, i) => { g.rotation.z = (i ? 1 : -1) * (CUT - TILT); });
   root.updateMatrixWorld(true); const back = body.matrixWorld.clone().invert(), inverse = bones.map(b => back.clone().multiply(b.matrixWorld).invert());
   const cloth = P.coat = new THREE.SkinnedMesh(coatShape(), paint(coat, { own: true })); cloth.castShadow = cloth.receiveShadow = true; cloth.frustumCulled = false; body.add(cloth);
   cloth.bind(new THREE.Skeleton(bones, inverse), new THREE.Matrix4());
-  part([0, 1.28, 0], 1, wool, body, new THREE.TorusGeometry(.105, .058, 14, 30), [PI / 2, 0, 0]);
-  part([0, 1.33, 0], 1, wool, body, new THREE.TorusGeometry(.095, .045, 14, 30), [PI / 2 + .12, 0, 0]);
-  const head = P.head = new THREE.Group(); head.position.set(0, 1.49, 0); body.add(head);
+  part([0, 1.28, 0], 1, wool, top, new THREE.TorusGeometry(.105, .058, 14, 30), [PI / 2, 0, 0]);
+  part([0, 1.33, 0], 1, wool, top, new THREE.TorusGeometry(.095, .045, 14, 30), [PI / 2 + .12, 0, 0]);
+  const head = P.head = new THREE.Group(); head.position.set(0, 1.49, 0); top.add(head);
   part([0, 0, .012], [.135, .152, .138], skin, head);
   part([0, .035, -.028], [.162, .16, .158], hair, head);
   part([0, -.06, -.05], [.166, .115, .128], hair, head);
@@ -123,7 +129,7 @@ export function makePerson({ add, ball, capsule, paint } = paints, skates = fals
   // 등불은 팔을 어떻게 접어도 똑바로 매달린다. x와 z는 흔들리는 각도
   const swing = new THREE.Quaternion(), turned = new THREE.Quaternion(), E = new THREE.Euler();
   P.hang = (x, z = 0) => {
-    turned.setFromEuler(E.set(root.rotation.x, 0, root.rotation.z, 'YXZ')).multiply(body.quaternion).multiply(P.arm[1].quaternion).multiply(P.elbow[1].quaternion);
+    turned.setFromEuler(E.set(root.rotation.x, 0, root.rotation.z, 'YXZ')).multiply(body.quaternion).multiply(waist.quaternion).multiply(P.arm[1].quaternion).multiply(P.elbow[1].quaternion);
     ln.quaternion.copy(turned.invert()).multiply(swing.setFromEuler(E.set(x, 0, z, 'XYZ')));
   };
   // 골반: 엉덩이를 y만큼 올리고 z만큼 밀며, 윗몸은 엉덩이를 축으로 기울인다

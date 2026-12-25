@@ -833,8 +833,8 @@ export async function make(renderer, canvas, still, opt = {}) {
     for (const d of herd) d.step(dt, time, me, print);
     for (const h of homes) if (hypot(h.x - cen.x, h.z - cen.z) < 13 && Math.random() < dt * 2.2) specksOn.toss(1, h.smoke.toArray(), [.22, .5, .05], { color: ['#d9cdf0', '#efe6fa'], shape: 'mist', size: [.26, .42], life: [3, 4.6], fall: -.04, wide: .12, spot: .06 }); // 굴뚝 연기
     if (!shut) intro = max(0, intro - dt / (hurry ? 1.6 : 8)); // 가림막이 걷힐 때부터 다가간다
-    setPose(); person.body.updateWorldMatrix(true, false); toBody.copy(person.body.matrixWorld).invert();
-    person.body.localToWorld(scarf[0].copy(KNOT));
+    setPose(); person.top.updateWorldMatrix(true, false); toBody.copy(person.top.matrixWorld).invert();
+    person.top.localToWorld(scarf[0].copy(KNOT));
     for (let i = 1; i < SCARF; i++) {
       const p = scarf[i], k = i / 8;
       p.x += dt * (.4 + .3 * sin(time * 1.7 + i * .5)) * k; p.y += dt * (-2.3 + .5 * sin(time * 2.6 - i * .9) + min(.6, speed * .45)) * k; p.z += dt * .25 * sin(time * 2.1 - i * .7) * k;
@@ -842,7 +842,7 @@ export async function make(renderer, canvas, still, opt = {}) {
         p.applyMatrix4(toBody);
         const l = hypot(p.x, p.z) || 1, R = p.y > 1.2 ? .15 : .21 + .1 * smooth(1.1, .5, p.y);
         if (l < R) { p.x *= R / l; p.z *= R / l; }
-        p.applyMatrix4(person.body.matrixWorld);
+        p.applyMatrix4(person.top.matrixWorld);
         tmp.copy(p).sub(scarf[i - 1]); p.copy(scarf[i - 1]).addScaledVector(tmp, .085 / (tmp.length() || 1));
       }
     }
@@ -864,7 +864,11 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.slide.k = slide; person.slide.at[me.foot] = [.44, .035 + .09 * smooth(0, .2, u) * smooth(.62, .3, u), -.42, .1 * S]; person.slide.at[1 - me.foot] = [-.15, 0, .3, -.08 * S];
     R.position.set(me.x, me.y, me.z);
     R.rotation.set((.06 + .14 * run) * go * min(1, speed / 1.5) - .04 * k * min(1, speed) * (1 - sit) - .35 * flail - .1 * back + .05 * fore, me.a + me.spin, max(-.25, min(.25, -.08 * me.yaw * min(1, speed))) + .05 * wob + .12 * flail * sin(down * 9) + .13 * tilt);
-    person.pelvis(-.06 * k * (1 - sit) - .015 * go + bob + b * .004 - (HIPS - .14) * sit - .085 * slide - .03 * fore, .1 * sit - .05 * slide, .05 * go + .08 * run * go + .1 * k * (1 - sit) + .06 * c - b * .008 - .5 * sit + .75 * rise - .38 * back + .27 * fore + .1 * hy, gaze.yaw * .2 * gaze.calm - .3 * S * slide, .018 * gaze.sway + .03 * wob + .1 * tilt);
+    person.pelvis(-.06 * k * (1 - sit) - .015 * go + bob + b * .004 - (HIPS - .14) * sit - .085 * slide - .03 * fore, .1 * sit - .05 * slide, .02 * go + .03 * run * go + .04 * k * (1 - sit) + .01 * c - b * .008 - .58 * sit + .75 * rise - .26 * back + .16 * fore + .04 * hy, gaze.yaw * .2 * gaze.calm - .3 * S * slide, .018 * gaze.sway + .03 * wob + .1 * tilt);
+    // 허리: 윗몸이 골반을 한 박자 따라가며 조금씩 굽고 비틀린다. 걸을 때는 디딜 때마다 숙였다 펴고, 팔과 함께 어깨가 돌고, 서 있을 때는 무게를 옮긴 쪽의 반대로 휜다
+    const care = me.careK * (1 - sit), step = sin(me.ph), wx = go * (.13 + .13 * run + (.05 + .03 * run) * cos(me.ph * 2 - .5)) + k * (1 - sit) * (.17 + .045 * sin(time * 1.9)) + .045 * care * cos(me.ph * 2) + .26 * c + .025 * b + .045 * gaze.calm * sin(time * .37) + .22 * sit - .12 * rise - .24 * back + .22 * fore + .1 * hy;
+    const wy = -(.14 + .08 * run) * sw - .1 * care * step + gaze.yaw * .16 * gaze.calm + .16 * S * slide, wz = .055 * sw - .08 * gaze.sway - .06 * wob - .14 * tilt - max(-.1, min(.1, .04 * me.yaw * min(1, speed)));
+    person.bend(wx, wy, wz);
     person.body.scale.set(1 + .012 * b, 1 + .009 * b, 1 + .026 * b);
     if (sit > .02 || rise > .02) { // 다리는 앞으로 뻗었다가, 일어설 때 몸 밑으로 당긴다
       const fwd = .52 * sit * (1 - .6 * rise); person.foot(0, mix(.12, fwd - .03, max(sit, rise)), 0, -.35 * sit, -.12 * sit); person.foot(1, mix(-.12, fwd + .06, max(sit, rise)), 0, -.35 * sit, .12 * sit);
@@ -872,12 +876,12 @@ export async function make(renderer, canvas, still, opt = {}) {
     else if (me.careK > .05 && !me.spinV) person.gait(me.ph, .62 + .5 * me.hurryK, .3 * me.hurryK, me.careK); // 얼음 위 조심 걸음: 보폭은 짧고 발은 낮게
     else { const t = me.spinV ? 0 : .25 + .75 * min(1, speed / .9); person.foot(0, .13 * t, 0, 0, -.09); person.foot(1, -.13 * t, 0, 0, .09); }
     const swing = .38 + .55 * run, up = flail * (1 - sit);
-    person.arm[0].rotation.set(swing * sw - 2 * up + .85 * sit - 1.1 * rise - arms * (1.25 + 1.05 * sin(u * 12.5)) + .7 * hy * sin(me.ph), 0, -.09 - .7 * k * (1 - sit) - .75 * spinK - .022 * b + .12 * wob - .5 * up - .25 * sit - .75 * arms);
+    person.arm[0].rotation.set(-.7 * wx + swing * sw - 2 * up + .85 * sit - 1.1 * rise - arms * (1.25 + 1.05 * sin(u * 12.5)) + .7 * hy * sin(me.ph), 0, -.09 - .7 * k * (1 - sit) - .75 * spinK - .022 * b + .12 * wob - .5 * up - .25 * sit - .75 * arms);
     person.elbow[0].rotation.x = -.25 - .2 * abs(sw) - .25 * k * (1 - sit) - .9 * run * go + .2 * sit + .3 * arms;
-    person.arm[1].rotation.set(-.04 - .12 * sw - .38 * c - 1.4 * up + .7 * sit - .6 * rise - arms * (.95 - .8 * sin(u * 12.5)) - .35 * hy * sin(me.ph), 0, .13 + .35 * k * (1 - sit) + .6 * spinK + .022 * b - .08 * wob + .45 * up + .3 * sit + .8 * arms);
+    person.arm[1].rotation.set(-.04 - .85 * wx - .12 * sw - .38 * c - 1.4 * up + .7 * sit - .6 * rise - arms * (.95 - .8 * sin(u * 12.5)) - .35 * hy * sin(me.ph), 0, .13 + .35 * k * (1 - sit) + .6 * spinK + .022 * b - .08 * wob + .45 * up + .3 * sit + .8 * arms);
     person.elbow[1].rotation.x = -.96 + .4 * c + .45 * spinK + .5 * up + .3 * sit + .6 * arms;
     person.hang(.12 * sw + .1 * min(1, speed / 2) + sin(time * 2) * .05 + .4 * flail * sin(down * 11) + .45 * arms * sin(u * 11), -.22 * spinK + .1 * wob + .25 * tilt);
-    person.head.rotation.x = .04 + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .2 * gaze.calm) * (1 - sit);
+    person.head.rotation.x = .04 - .6 * wx + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .36 * gaze.calm) * (1 - sit) + (.12 + .07 * run) * sw + .08 * care * step; person.head.rotation.z = -.6 * wz;
   }
   function draw(dt) {
     specksOn.draw(time, cen.x); dim(); scene.background.copy(evening.sky); scene.fog.color.copy(evening.fog); iu.rch.value = reach.value;
