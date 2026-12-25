@@ -404,14 +404,16 @@ function cry(world) {
   for (const p of [world.me, ...world.guests.all]) if (!p.npc && hurts(p) && !ouches.has(p)) { const el = document.createElement('p'); el.className = 'ouch'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<b>아야!</b>'; layer.append(el); ouches.set(p, el); }
   for (const [p, el] of ouches) {
     if (!hurts(p) || p.leaving) { el.remove(); ouches.delete(p); continue; }
-    if (p === world.me) world.crown(v3); else world.guests.above(p, v3); v3.project(world.camera); el.hidden = v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1;
+    if (p === world.me) world.crown(v3); else world.guests.above(p, v3); mist(el, world, p); v3.project(world.camera); el.hidden = v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1;
     el.style.transform = `translate(${((v3.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px,${((1 - v3.y) / 2 * canvas.clientHeight).toFixed(1)}px) translate(-50%,-100%) rotate(${p === world.me ? 3 : -3}deg)`;
   }
 }
+// 멀어지면 이름표와 쪽지도 풍경과 같은 만큼 흐려진다
+function mist(el, world, p) { const b = Math.round(world.haze(p) * 10) / 10, to = b < .15 ? '' : `blur(${b}px)`; if (el.mist !== to) el.style.filter = el.mist = to; }
 // 이름표: 머리 위를 따라다니며 늘 화면을 바라본다. 당겨 보면 조금 커지고, 인사말을 할 때는 화면 밖으로 잘리지 않는다
 function hangPlate(world) {
   const g = world.guests.all.find(g => g.npc); if (!plate || !g) return; const sore = hurts(g); if (sore !== plate.sore) { plate.sore = sore; clearTimeout(hush); tellName(sore ? '아야!' : 'dailywook'); } const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
-  world.guests.above(g, v3); const d = cam.position.distanceTo(v3); v3.project(cam); const off = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (plate.hidden !== off) plate.hidden = off; if (off) return;
+  world.guests.above(g, v3); const d = cam.position.distanceTo(v3); mist(plate, world, g); v3.project(cam); const off = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (plate.hidden !== off) plate.hidden = off; if (off) return;
   const k = Math.min(1.4, .85 + H / (2 * d * Math.tan(cam.fov * Math.PI / 360)) / 250), half = (plate.wide || 0) * k / 2 + 8; let x = (v3.x + 1) / 2 * W; if (plate.classList.contains('says') && Math.abs(v3.x) < 1.05) x = Math.max(half, Math.min(W - half, x));
   const to = `translate(${x.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;
 }

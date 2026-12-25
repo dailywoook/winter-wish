@@ -1132,6 +1132,9 @@ export async function make(renderer, canvas, still, opt = {}) {
       for (const q of w) { const n = Math.ceil(hypot(q[0] - at[0], q[1] - at[1]) / .3); for (let i = 1; i <= n; i++) if (riverDist(at[0] + (q[0] - at[0]) * i / n, at[1] + (q[1] - at[1]) * i / n) < .3) return null; at = q; }
       return w.length && hypot(at[0] - b[0], at[1] - b[1]) < .3 ? w : null; },
     scribe, // 눈에 쓰는 글씨
+    haze(p) { // p(사람)가 선 깊이에서 풍경이 흐려지는 정도(화면의 px). 초점이 벗어난 정도 c는 셰이더의 coc와 같은 식이다. 흐린 그림으로 넘어가는 몫(m)에, 멀수록 커지는 번짐을 더한다
+      const bs = post.uniforms.bs.value, q = -tmp.set(p.x, p.y + .8, p.z).applyMatrix4(camera.matrixWorldInverse).z - post.uniforms.f.value, g = 6 * (1 - bs), c = q > 0 ? min(1, max(0, (q - 3.2 - g) / 7)) * 4.6 : min(1, max(0, (-q - 3 - g) / 5)) * 6.5;
+      return smooth(.2, 1.5, c) * (.8 + .5 * c * bs); },
     crown: out => { person.head.getWorldPosition(out); out.y += .39; return out; }, // 내 머리 위의 자리
     guests, // 함께 걷는 사람들. 내 자리와 움직임은 here로 알린다
     here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0, d: me.fall ? me.dir : null }),
