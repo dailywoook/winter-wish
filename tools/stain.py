@@ -28,4 +28,6 @@ tone += .05 * (noise(5, 2) - .5)  # 종이결
 STRENGTH = .6  # 커피물의 진하기. 1이면 처음 만든 진한 판
 tone = np.clip(tone, 0, 1)[..., None] * STRENGTH
 light, dark = np.array([236, 214, 180.]), np.array([128, 82, 46.])
-Image.fromarray((light + (dark - light) * tone).clip(0, 255).astype('uint8')).save('stain.jpg', quality=78)
+CURVE = .86  # 톤 곡선. 1보다 작으면 흰색과 검은색은 두고 중간 톤만 밝아진다
+paper = (light + (dark - light) * tone).clip(0, 255)
+Image.fromarray((255 * (paper / 255) ** CURVE).astype('uint8')).save('stain.jpg', quality=78)
