@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as db from './store.js';
 import { makeEdge } from './edge.js';
-import { farthest, makeWalker } from './friend.js';
+import { makeWalker } from './walker.js';
 import { walkTogether } from './together.js';
 import { TOGETHER as ON } from './config.js';
 import { myLook } from './look.js';
@@ -354,15 +354,13 @@ const edge = makeEdge();
 // 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
 const HOME = [.7, .8, .9], KEEPER = 'explorer'; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
-const FRIEND = new URLSearchParams(location.search).get('friend') === '1'; let friend = null; // 시험용: 내 화면에만 나타나는 친구. 이때는 다른 사람과 잇지 않는다
 function gather(world) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (world && !keeper) {
     keeper = makeWalker({ id: 'dailywook', look: KEEPER, home: HOME, walk: .95, world }); keeper.tick(); const g = world.guests.all.find(g => g.npc); if (calm && g) g.show = 1;
-    plate = document.createElement('button'); plate.id = 'plate'; plate.type = 'button'; plate.innerHTML = '<b aria-live="polite">dailywook</b>'; plate.addEventListener('click', greet); layer.append(plate); world.onBump = who => { if (who === keeper.id) keeper.bump(); else if (who === friend?.id) friend.bump(); else company?.bump(who); };
+    plate = document.createElement('button'); plate.id = 'plate'; plate.type = 'button'; plate.innerHTML = '<b aria-live="polite">dailywook</b>'; plate.addEventListener('click', greet); layer.append(plate); world.onBump = who => { if (who === keeper.id) keeper.bump(); else company?.bump(who); };
   }
-  if (FRIEND && world && !friend) friend = makeWalker({ id: 'f0000001', look: farthest(myLook()[0]), world });
-  if (FRIEND || !TOGETHER || company || !world || calm) return;
+  if (!TOGETHER || company || !world || calm) return;
   world.scatter(); const g = world.guests;
   company = walkTogether({
     look: myLook()[0], field: world.field, hear: g.hear, leave: g.leave, clear: g.clear, bumped: world.bumped,
@@ -420,7 +418,7 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); friend?.tick(); keeper?.tick(); legible(view?.world?.()); },
+      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); keeper?.tick(); legible(view?.world?.()); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); gather(view.world()); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');

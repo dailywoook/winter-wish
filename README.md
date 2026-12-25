@@ -9,7 +9,7 @@ https://dailywoook.github.io/winter-wish/
 - 장면은 `winter.js`, 화면과 소원 쓰기는 `wish.js`, 저장소 연결은 `store.js`에 있습니다.
 - 소원은 Supabase에 저장됩니다. 주소와 공개 키는 `config.js`, 표와 규칙은 `db/schema.sql`에 있습니다. 비밀 키와 데이터베이스 비밀번호는 이 저장소에 넣지 않습니다.
 
-같은 시간에 들어온 사람들이 서로 보이고 부딪힙니다. 자리와 움직임만 Supabase Realtime으로 주고받고 저장하지 않습니다(`together.js`, `guests.js`). 혼자 부딪힘을 시험하려면 주소에 `?friend=1`을 붙입니다. 내 화면에만 가짜 친구가 나타나고 서버에는 잇지 않습니다(`friend.js`). 끄려면 `config.js`의 `TOGETHER`를 `false`로 바꾸고 묶어서 올립니다. 이미 들어와 있는 사람까지 바로 끊으려면 Supabase 대시보드의 Realtime 설정에서 서비스를 끕니다. 두 경우 모두 혼자 걷는 화면으로 돌아갑니다.
+같은 시간에 들어온 사람들이 서로 보이고 부딪힙니다. 자리와 움직임만 Supabase Realtime으로 주고받고 저장하지 않습니다(`together.js`, `guests.js`). 끄려면 `config.js`의 `TOGETHER`를 `false`로 바꾸고 묶어서 올립니다. 이미 들어와 있는 사람까지 바로 끊으려면 Supabase 대시보드의 Realtime 설정에서 서비스를 끕니다. 두 경우 모두 혼자 걷는 화면으로 돌아갑니다.
 
 ## 소원 관리
 
@@ -22,4 +22,4 @@ https://dailywoook.github.io/winter-wish/
 - 다른 사람은 신고할 수 있고, 서로 다른 세 곳에서 신고하면 가려집니다.
 - 직접 지우려면 Supabase의 Table Editor에서 스키마를 `winter`로 바꾸고 `wishes` 표에서 행을 지우거나 `hidden`을 켭니다.
 
-들판에는 dailywook 캐릭터가 늘 있습니다. 모습은 `keeper.js`, 머무는 자리는 `wish.js`의 `HOME`, 움직임은 `friend.js`에서 고칩니다. 각자의 화면에서만 움직이며 서버에 잇지 않습니다.
+들판에는 dailywook 캐릭터가 늘 있습니다. 모습은 `keeper.js`, 머무는 자리는 `wish.js`의 `HOME`, 움직임은 `walker.js`에서 고칩니다. 각자의 화면에서만 움직이며 서버에 잇지 않습니다.
