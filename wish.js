@@ -79,7 +79,7 @@ function draw() {
 function arrange() { view?.world?.()?.show(wishes.slice(-SHOWN)); }
 const v3 = new THREE.Vector3();
 function place() {
-  const world = view?.world?.(); if (!world) return; hangPlate(world);
+  const world = view?.world?.(); if (!world) return; hangPlate(world); cry(world);
   const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
   for (const w of world.wishes) {
     const el = els.get(w.id); if (!el) continue;
@@ -375,7 +375,7 @@ function gather(world) {
 const WORDS = ['Merry Christmas!', 'Happy New Year!', 'You did great this year.', 'Thank you for this year.', 'Be happy, always.', 'May your new year be warm.', 'Good things are coming.', 'See you next year!']; let bag = [], lastWord = '', hush = 0;
 function greet() {
   if (!plate) return; hideCard(); if (!bag.length) { bag = WORDS.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).map(w => w[1]); if (bag.at(-1) === lastWord) bag.reverse(); }
-  tellName(lastWord = bag.pop()); clearTimeout(hush); hush = setTimeout(() => tellName('dailywook'), 5500); keeper.greet(view.world().camera.position);
+  if (plate.sore) return; tellName(lastWord = bag.pop()); clearTimeout(hush); hush = setTimeout(() => tellName('dailywook'), 5500); keeper.greet(view.world().camera.position);
 }
 function tellName(text) { const b = plate.firstChild; b.textContent = text; plate.classList.toggle('says', text !== 'dailywook'); b.style.animation = 'none'; b.offsetWidth; b.style.animation = ''; plate.wide = plate.offsetWidth; place(); }
 // 누른 자리가 dailywook의 몸 위인가. 작게 보일 때에도 손가락으로 누를 수 있는 너비를 둔다
@@ -384,9 +384,19 @@ function onKeeper(e, world) {
   v3.set(g.x, g.y, g.z); const a = at(); world.guests.above(g, v3); const b = at(), dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l));
   return Math.hypot(a[0] + dx * k - x, a[1] + dy * k - y) < Math.max(20, Math.sqrt(l) * .24);
 }
+// 넘어진 사람의 머리 위에 잠시 "아야!"가 뜬다. dailywook은 이름표가 대신 바뀐다
+const hurts = p => p.fall > .3 && p.fall < 2.3, ouches = new Map();
+function cry(world) {
+  for (const p of [world.me, ...world.guests.all]) if (!p.npc && hurts(p) && !ouches.has(p)) { const el = document.createElement('p'); el.className = 'ouch'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<b>아야!</b>'; layer.append(el); ouches.set(p, el); }
+  for (const [p, el] of ouches) {
+    if (!hurts(p) || p.leaving) { el.remove(); ouches.delete(p); continue; }
+    if (p === world.me) world.crown(v3); else world.guests.above(p, v3); v3.project(world.camera); el.hidden = v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1;
+    el.style.transform = `translate(${((v3.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px,${((1 - v3.y) / 2 * canvas.clientHeight).toFixed(1)}px) translate(-50%,-100%) rotate(${p === world.me ? 3 : -3}deg)`;
+  }
+}
 // 이름표: 머리 위를 따라다니며 늘 화면을 바라본다. 당겨 보면 조금 커지고, 인사말을 할 때는 화면 밖으로 잘리지 않는다
 function hangPlate(world) {
-  const g = world.guests.all.find(g => g.npc); if (!plate || !g) return; const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
+  const g = world.guests.all.find(g => g.npc); if (!plate || !g) return; const sore = hurts(g); if (sore !== plate.sore) { plate.sore = sore; clearTimeout(hush); tellName(sore ? '아야!' : 'dailywook'); } const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
   world.guests.above(g, v3); const d = cam.position.distanceTo(v3); v3.project(cam); const off = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (plate.hidden !== off) plate.hidden = off; if (off) return;
   const k = Math.min(1.4, .85 + H / (2 * d * Math.tan(cam.fov * Math.PI / 360)) / 250), half = (plate.wide || 0) * k / 2 + 8; let x = (v3.x + 1) / 2 * W; if (plate.classList.contains('says') && Math.abs(v3.x) < 1.05) x = Math.max(half, Math.min(W - half, x));
   const to = `translate(${x.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;

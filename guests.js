@@ -46,7 +46,7 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
     const slot = free.pop(), K = KEEPERS[no]; if (slot == null) return null;
     const material = paint('#ffffff', { own: tag + slot }); material.vertexColors = true;
     const { P, mesh } = onePiece(K ? K.look : LOOKS.find(l => l[0] === no), material, K?.dress), light = glow(1.25); P.root.scale.setScalar(1.06); scene.add(P.root, mesh);
-    const g = { id, slot, npc: !!K, size: 1.06 * (K?.size ?? 1), tall: K?.tall, tip: K?.tip ?? [0, -.212, 0], P, mesh, light, came: now(), calm: 0, same: 0, fell: -99, dir: null, lag: .5, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
+    const g = { id, slot, npc: !!K, size: 1.06 * (K?.size ?? 1), tall: K?.tall ?? 1.76, tip: K?.tip ?? [0, -.212, 0], P, mesh, light, came: now(), calm: 0, same: 0, fell: -99, dir: null, lag: .5, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
     all.push(g); return g;
   }
   // 새 자리 {id, look, t(초), x, z, a, vx, vz, f}. 값의 형식과 범위는 together.js가 먼저 확인한다
