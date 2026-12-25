@@ -19,6 +19,7 @@ https://dailywoook.github.io/winter-wish/
   ```sql
   update winter.admin set ticket = encode(sha256(convert_to('번호', 'UTF8')), 'hex'), until = now() + interval '3 days' where one;
   ```
+- 방문자 수는 관리자의 기기에서 `#admin`을 열 때만 보입니다(오늘, 전체). 기기마다 하루에 한 번만 세고 누구인지는 남기지 않습니다. 시험할 때는 주소에 `?count=0`을 붙이면 세지 않습니다. 수는 서버의 `winter_visits`가 관리자의 기기에만 줍니다.
 - 다른 사람은 신고할 수 있고, 서로 다른 세 곳에서 신고하면 가려집니다.
 - 직접 지우려면 Supabase의 Table Editor에서 스키마를 `winter`로 바꾸고 `wishes` 표에서 행을 지우거나 `hidden`을 켭니다.
 

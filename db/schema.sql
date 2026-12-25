@@ -1,5 +1,5 @@
 -- 겨울 소원 저장소. Supabase의 SQL 편집기에서 한 번 실행한다(다시 실행해도 된다).
--- 표는 밖에서 직접 읽거나 쓸 수 없고, 아래 다섯 함수로만 드나든다.
+-- 표는 밖에서 직접 읽거나 쓸 수 없고, 아래 일곱 함수로만 드나든다.
 
 create schema if not exists winter;
 revoke all on schema winter from public;
@@ -152,4 +152,39 @@ end $$;
 revoke all on all functions in schema winter from public, anon, authenticated;
 revoke all on function public.winter_read(text), public.winter_leave(text, text, text, real, real, text), public.winter_path(text, text), public.winter_remove(uuid, text), public.winter_admin(text, text, text) from public;
 grant execute on function public.winter_read(text), public.winter_leave(text, text, text, real, real, text), public.winter_path(text, text), public.winter_remove(uuid, text), public.winter_admin(text, text, text) to anon, authenticated;
+notify pgrst, 'reload schema';
+
+-- 6. 방문자 수. 기기마다 처음 온 날과 마지막으로 온 날만 남긴다. 표식은 되돌릴 수 없고 소원의 author와도 이어지지 않는다
+--    수는 관리자의 기기만 읽을 수 있고, 관리자의 기기는 세지 않는다. 날짜는 한국 시간이다
+create table if not exists winter.visits (who text primary key, first date not null, last date not null);
+create index if not exists visits_last on winter.visits (last);
+create table if not exists winter.doors (visitor text not null, day date not null, n int not null default 1, primary key (visitor, day)); -- 수를 부풀리지 못하게 막는 데만 쓰고 다음 날 지운다
+alter table winter.visits enable row level security;
+alter table winter.doors enable row level security;
+revoke all on winter.visits, winter.doors from public, anon, authenticated;
+
+create or replace function public.winter_visit(p_device text) returns void language plpgsql volatile security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Asia/Seoul')::date; d text := winter.device(p_device); w text := winter.blur('visit:' || p_device); c int;
+begin
+  if exists (select 1 from winter.admins where device = d) then return; end if;
+  update winter.visits set last = t where who = w and last <> t;
+  if found or exists (select 1 from winter.visits where who = w) then return; end if;
+  -- 처음 온 기기는 한 접속 주소에서 하루 200대, 전체로는 하루 20000대까지만 센다
+  delete from winter.doors where day < t;
+  if (select count(*) from winter.visits where first = t) >= 20000 then return; end if;
+  insert into winter.doors as o (visitor, day) values (winter.visitor(), t) on conflict (visitor, day) do update set n = o.n + 1 returning n into c;
+  if c > 200 then return; end if;
+  insert into winter.visits (who, first, last) values (w, t, t) on conflict (who) do nothing;
+end $$;
+
+create or replace function public.winter_visits(p_device text) returns json language plpgsql volatile security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Asia/Seoul')::date; d text := winter.device(p_device);
+begin
+  if not exists (select 1 from winter.admins where device = d) then return null; end if;
+  delete from winter.visits where who = winter.blur('visit:' || p_device); -- 관리자가 되기 전에 센 것을 뺀다
+  return (select json_build_object('today', count(*) filter (where last = t), 'all', count(*), 'since', min(first)) from winter.visits);
+end $$;
+
+revoke all on function public.winter_visit(text), public.winter_visits(text) from public;
+grant execute on function public.winter_visit(text), public.winter_visits(text) to anon, authenticated;
 notify pgrst, 'reload schema';

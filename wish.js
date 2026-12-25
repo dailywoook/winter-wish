@@ -251,7 +251,19 @@ function askAdmin(hash) {
   ticket = m[1] || null; history.replaceState(null, '', location.pathname + location.search);
   $('adminSub').textContent = ticket ? '관리자 비밀번호를 새로 정해 주세요. 8자 이상이면 돼요.' : '관리자 비밀번호를 넣으면 이 기기에서 소원을 지울 수 있어요.';
   $('adminPass').autocomplete = ticket ? 'new-password' : 'current-password'; $('adminPass').value = '';
-  open('admin');
+  count(null); open('admin');
+  if (!ticket && store.get('admin', false)) db.visits().then(n => { if (n && !ticket) count(n); }).catch(() => {}); // 이미 관리자인 기기에는 비밀번호를 묻지 않고 바로 보인다
+}
+// 방문자 수. 서버가 관리자의 기기에만 준다. n이 없으면 비밀번호 칸을 보인다
+function count(n) {
+  $('adminForm').hidden = !!n; $('visits').hidden = !n; if (!n) return;
+  $('adminSub').textContent = '이 기기에서 소원을 지울 수 있어요.';
+  $('visitToday').textContent = n.today.toLocaleString('ko-KR') + '명'; $('visitAll').textContent = n.all.toLocaleString('ko-KR') + '명';
+}
+// 화면을 실제로 보고 있을 때 한 번 센다. 자동으로 도는 브라우저와 ?count=0은 세지 않는다
+if (db.ready && !navigator.webdriver && new URLSearchParams(location.search).get('count') !== '0') {
+  const come = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', come); setTimeout(() => db.visit().catch(() => {}), 3000); };
+  document.addEventListener('visibilitychange', come); come();
 }
 $('adminForm').addEventListener('submit', async e => {
   e.preventDefault(); const pass = $('adminPass').value, go = $('adminGo');
@@ -259,7 +271,7 @@ $('adminForm').addEventListener('submit', async e => {
   go.disabled = true;
   try {
     const r = await db.admin(pass, ticket);
-    if (r === 'ok') { isAdmin(true); ticket = null; $('adminPass').value = ''; $('adminPass').blur(); closeAll(); toast('이제 이 기기에서 소원을 지울 수 있어요'); }
+    if (r === 'ok') { isAdmin(true); ticket = null; $('adminPass').value = ''; $('adminPass').blur(); const n = await db.visits().catch(() => null); if (n) count(n); else { closeAll(); toast('이제 이 기기에서 소원을 지울 수 있어요'); } }
     else toast(ticket ? '이미 썼거나 기한이 지난 주소예요' : '비밀번호가 맞지 않아요');
   } catch (e) { toast(e.why === 'slow_down' ? '여러 번 틀렸어요. 10분 뒤에 다시 해 주세요' : '지금은 확인할 수 없어요. 잠시 뒤 다시 해 주세요'); }
   go.disabled = false;

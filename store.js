@@ -25,6 +25,10 @@ export const remove = id => call('winter_remove', { p_id: id, p_device: device()
 // 관리자인지 묻는다. 비밀번호를 주면 이 기기를 관리자로 올리고, 처음 한 번은 ticket으로 비밀번호를 정한다
 export const admin = (pass = null, ticket = null) => call('winter_admin', { p_pass: pass, p_ticket: ticket, p_device: device() });
 
+// 다녀간 것을 센다. 수는 관리자의 기기만 받고, 다른 기기는 null을 받는다
+export const visit = () => call('winter_visit', { p_device: device() });
+export const visits = () => call('winter_visits', { p_device: device() });
+
 // 길 하나를 지켜본다. 화면을 보고 있을 때만 다시 읽는다
 export function watch(path, got, failed) {
   let live = true, timer = 0, busy = false, last = '', wait = EVERY; // 바뀐 것이 없으면 화면을 다시 맞추지 않고, 다음에는 조금 더 있다가 살핀다
