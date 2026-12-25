@@ -15,9 +15,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <script>
-// 맨 위 띠의 색. 풍경 맨 위의 색보다 조금 깊은 하늘색을 시각마다 정해 둔다(시각표는 evening.js의 HOURS와 같다). Safari가 처음 읽을 때부터 맞도록 여기서 바로 칠한다
-{const root=document.documentElement,sky=[[0,8,11,46],[5.8,8,11,46],[7,68,68,132],[8,86,116,184],[10,86,116,184],[11.5,92,130,196],[14,92,130,196],[15.2,178,72,70],[16.3,178,72,70],[17.3,58,46,116],[18.2,58,46,116],[19.2,36,27,72],[20.4,8,11,46],[24,8,11,46]];
-self.paintBand=h=>{let i=0;while(i<sky.length-2&&sky[i+1][0]<=h)i++;const a=sky[i],b=sky[i+1],x=Math.min(1,(h-a[0])/(b[0]-a[0])),k=x*x*(3-2*x),c='rgb('+[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*k)).join()+')';root.style.setProperty('--sky',c);document.querySelector('meta[name=theme-color]').content=c};
+// 맨 위와 맨 아래 띠의 색. 위는 풍경 맨 위보다 조금 깊은 하늘색, 아래는 조금 깊은 눈밭 색을 시각마다 정해 둔다(시각표는 evening.js의 HOURS와 같다). Safari가 처음 읽을 때부터 맞도록 여기서 바로 칠한다
+// 어두운 모드의 Safari는 밝은 색(밝기 127 초과)을 제멋대로 어둡게 바꾸므로 그보다 어둡게 둔다
+{const root=document.documentElement,N=[8,11,46,18,26,74],M=[86,116,184,104,106,172],D=[92,130,196,96,118,184],A=[178,72,70,186,84,80],E=[58,46,116,98,80,146],
+tone=[[0,N],[5.8,N],[7,[68,68,132,78,76,140]],[8,M],[10,M],[11.5,D],[14,D],[15.2,A],[16.3,A],[17.3,E],[18.2,E],[19.2,[36,27,72,56,40,92]],[20.4,N],[24,N]];
+self.paintBand=h=>{let i=0;while(i<tone.length-2&&tone[i+1][0]<=h)i++;const [s,a]=tone[i],[e,b]=tone[i+1],x=Math.min(1,(h-s)/(e-s)),k=x*x*(3-2*x),c=a.map((v,j)=>Math.round(v+(b[j]-v)*k)),sky='rgb('+c.slice(0,3)+')';root.style.setProperty('--sky',sky);root.style.setProperty('--floor','rgb('+c.slice(3)+')');document.querySelector('meta[name=theme-color]').content=sky};
 const d=new Date();paintBand(d.getHours()+d.getMinutes()/60);
 if(CSS.supports('-webkit-touch-callout','none')&&!navigator.standalone||/[?&]edge=band/.test(location.search))root.classList.add('band')}
 </script>
@@ -33,12 +35,19 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #shotImg{-webkit-touch-callout:default}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
-/* 아이폰 맨 위 띠(edge.js). 띠와 같은 --sky에서 시작해 로딩 화면, 풍경, 창이 모두 아래로 번져 나온다. 맨 위 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다 */
-#edge,#haze{display:none;position:fixed;left:0;right:0;top:0}
-.band #edge,.band #haze{display:block}
+/* 아이폰 맨 위와 맨 아래 띠(edge.js). 로딩 화면, 풍경, 창이 모두 띠와 같은 색(--sky, --floor)에서 번져 나온다. 양 끝의 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다. 맨 아래에 이것이 없으면 가림막의 검은색이 주소창 뒤에 남는다 */
+#edge,#haze,#sill,#drift{display:none;position:fixed;left:0;right:0}
+#edge,#haze{top:0}
+#sill,#drift{bottom:0}
+.band #edge,.band #haze,.band #sill,.band #drift{display:block}
+#sill{height:12px;z-index:10;background-color:var(--floor)}
 #edge{height:12px;z-index:10;background-color:var(--sky)}
 #haze,.band .sheet::before,.band #veil::before{height:190px;pointer-events:none;background:var(--sky);-webkit-mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent);mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent)}
 .band .sheet::before,.band #veil::before{content:"";position:absolute;left:0;right:0;top:0}
+#drift,.band .sheet::after,.band #veil::after{height:150px;pointer-events:none;background:var(--floor);-webkit-mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent);mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent)}
+.band .sheet::after,.band #veil::after{content:"";position:absolute;left:0;right:0;bottom:0}
+.band .sheet::after{z-index:-1}
+.band #write::after{bottom:auto;top:calc(var(--full,100%) - var(--top,0px) - 150px)} /* 자판이 올라와도 화면 맨 아래에 머문다 */
 .band #write::before{top:calc(var(--top,0px)*-1)}
 html.band,.band body,.band body.lit{background:var(--sky)}
 #veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
@@ -90,6 +99,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .sheet{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(24,14,38,.36)}
 .sheet.show{display:flex}
 .sheet>div{width:100%;max-width:480px;max-height:86%;overflow:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:rgba(42,32,64,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:up .28s ease-out}
+/* 띠가 있는 화면에서는 아래에서 올라온 창이 띠와 맞붙어 잘려 보이지 않게, 조금 띄운 카드로 둔다 */
+.band .sheet:not(#write)>div{width:calc(100% - 20px);max-height:calc(86% - 18px);margin-bottom:18px;border-radius:26px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet h2{margin:0 0 4px;font-size:22px;line-height:1.3}
 .sheet .sub{margin:0 0 14px;color:var(--soft);font-size:14px}
@@ -144,7 +155,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 18px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-body:has(#write.show) #bar{visibility:hidden}
+body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 편지지 바로 아래의 단추. 가장자리 바깥까지 눌린다 */
 #send{position:absolute;left:4px;right:4px;top:calc(100% + 12px);height:52px;border-radius:10px;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.03);-webkit-backdrop-filter:blur(12px) saturate(1.6) brightness(var(--glass,.69));backdrop-filter:blur(12px) saturate(1.6) brightness(var(--glass,.69));color:#fff;font-weight:700;font-size:18px;text-shadow:0 1px 6px rgba(20,12,40,.45);transition:opacity .2s}
 #send::before{content:"";position:absolute;inset:-12px -8px}
@@ -165,37 +176,39 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=36를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=37를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=36",
-"./campfire.js":"./campfire.js?v=36",
-"./carol.js":"./carol.js?v=36",
-"./coat.js":"./coat.js?v=36",
-"./config.js":"./config.js?v=36",
-"./deer.js":"./deer.js?v=36",
-"./evening.js":"./evening.js?v=36",
-"./edge.js":"./edge.js?v=36",
-"./gaze.js":"./gaze.js?v=36",
-"./look.js":"./look.js?v=36",
-"./main.js":"./main.js?v=36",
-"./orbit.js":"./orbit.js?v=36",
-"./pace.js":"./pace.js?v=36",
-"./paint.js":"./paint.js?v=36",
-"./particles.js":"./particles.js?v=36",
-"./person.js":"./person.js?v=36",
-"./props.js":"./props.js?v=36",
-"./sound.js":"./sound.js?v=36",
-"./store.js":"./store.js?v=36",
-"./village.js":"./village.js?v=36",
-"./winter.js":"./winter.js?v=36"}}</script>
+"./animals.js":"./animals.js?v=37",
+"./campfire.js":"./campfire.js?v=37",
+"./carol.js":"./carol.js?v=37",
+"./coat.js":"./coat.js?v=37",
+"./config.js":"./config.js?v=37",
+"./deer.js":"./deer.js?v=37",
+"./evening.js":"./evening.js?v=37",
+"./edge.js":"./edge.js?v=37",
+"./gaze.js":"./gaze.js?v=37",
+"./look.js":"./look.js?v=37",
+"./main.js":"./main.js?v=37",
+"./orbit.js":"./orbit.js?v=37",
+"./pace.js":"./pace.js?v=37",
+"./paint.js":"./paint.js?v=37",
+"./particles.js":"./particles.js?v=37",
+"./person.js":"./person.js?v=37",
+"./props.js":"./props.js?v=37",
+"./sound.js":"./sound.js?v=37",
+"./store.js":"./store.js?v=37",
+"./village.js":"./village.js?v=37",
+"./winter.js":"./winter.js?v=37"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=36">
-<link rel="modulepreload" href="./winter.js?v=36">
+<link rel="modulepreload" href="./main.js?v=37">
+<link rel="modulepreload" href="./winter.js?v=37">
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
+<div id="sill" aria-hidden="true"></div>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
 <div id="haze" aria-hidden="true"></div>
+<div id="drift" aria-hidden="true"></div>
 <div id="lamps"></div>
 
 <header id="top">
@@ -288,6 +301,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=36" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=37" onerror="lift()"></script>
 </body>
 </html>

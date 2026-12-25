@@ -147,7 +147,7 @@ const onText = () => { $('wishCount').textContent = text.value.length + ' / ' + 
 text.addEventListener('input', onText);
 // 자판이 올라오면 남은 화면의 가운데로 편지지를 옮긴다(아이폰은 자판이 떠도 화면 높이를 줄이지 않는다)
 const eye = window.visualViewport;
-const fit = () => { if (!eye || eye.scale > 1.01) return; const s = $('write').style; s.setProperty('--top', eye.offsetTop + 'px'); s.setProperty('--tall', eye.height + 'px'); };
+const fit = () => { if (!eye || eye.scale > 1.01) return; const s = $('write').style; s.setProperty('--top', eye.offsetTop + 'px'); s.setProperty('--tall', eye.height + 'px'); s.setProperty('--full', innerHeight + 'px'); };
 eye?.addEventListener('resize', fit); eye?.addEventListener('scroll', fit);
 $('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; $('writeSub').textContent += ' 남기기를 누르면 자리를 고르고, 편지지 바깥을 누르면 닫혀요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
 $('askGo').addEventListener('click', () => $('leave').click());
@@ -354,7 +354,8 @@ const legible = (() => {
     try {
       const b = $('leave').getBoundingClientRect(), v = canvas.getBoundingClientRect(); if (!b.width || !v.width) return;
       const d = await world.colorAt((b.left + b.width * .25 - v.left) / v.width, 1 - (b.bottom - v.top) / v.height, b.width * .5 / v.width, b.height / v.height); // 글자가 놓인 가운데만
-      let sum = 0; for (let i = 0; i < 64; i += 4) { const over = j => lin(d[i + j] * .7 + 76.5); sum += (.2126 * over(0) + .7152 * over(1) + .0722 * over(2)) / 16; } // 흰 바탕 0.3을 얹은 색으로
+      const root = document.documentElement, fade = root.classList.contains('band') ? .6 : 0, floor = fade ? root.style.getPropertyValue('--floor').match(/\d+/g).map(Number) : []; // 띠가 있는 화면에서는 단추 뒤에 띠의 색이 이만큼 덮여 있다
+      let sum = 0; for (let i = 0; i < 64; i += 4) { const over = j => lin((d[i + j] * (1 - fade) + (floor[j] || 0) * fade) * .7 + 76.5); sum += (.2126 * over(0) + .7152 * over(1) + .0722 * over(2)) / 16; } // 흰 바탕 0.3을 얹은 색으로
       $('leave').classList.toggle('day', sum > ($('leave').classList.contains('day') ? .25 : .29));
     } catch {} finally { busy = false; }
   };
