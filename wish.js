@@ -365,7 +365,7 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 const edge = makeEdge();
 // 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
-const HOME = [.7, .8, .9], KEEPER = 'explorer'; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
+const HOME = [.7, .8, 1.15], KEEPER = 'explorer'; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
 function gather(world) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (world && !keeper) {

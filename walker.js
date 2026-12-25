@@ -18,7 +18,7 @@ export function makeWalker({ id, look, home, walk, world }) {
       let vx = 0, vz = 0;
       if (down > 0) { down -= dt; const k = exp(-dt * 3.4); vx = p.vx * k; vz = p.vz * k; if (down <= 0) { p.f = 0; p.d = undefined; } }
       else {
-        if (!goal && (rest -= dt) < 0) { face = null; choose(m); rest = 3 + random() * 6; }
+        if (!goal && (rest -= dt) < 0) { face = null; choose(m); rest = 2 + random() * 4; }
         if (goal) { const dx = goal[0] - p.x, dz = goal[1] - p.z, l = hypot(dx, dz); if (l < .12) goal = null; else { const v = min(walk, .25 + l * 1.6); vx = dx / l * v; vz = dz / l * v; } }
         const e = 1 - exp(-dt * 6); vx = p.vx + (vx - p.vx) * e; vz = p.vz + (vz - p.vz) * e;
       }
