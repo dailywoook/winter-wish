@@ -47,6 +47,7 @@ let wishes = []; // {id, path, text, kind, x, z, at, local?}
 const mine = new Set(store.get('mine', []));
 const myPath = () => store.get('myPath', null);
 const local = () => store.get('local', []);
+let keeper = null, plate = null; // 들판에 늘 있는 dailywook과 그 이름표
 const els = new Map(); // 소원 id → 화면의 불빛
 
 function setTitle() {
@@ -78,7 +79,7 @@ function draw() {
 function arrange() { view?.world?.()?.show(wishes.slice(-SHOWN)); }
 const v3 = new THREE.Vector3();
 function place() {
-  const world = view?.world?.(); if (!world) return;
+  const world = view?.world?.(); if (!world) return; hangPlate(world);
   const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
   for (const w of world.wishes) {
     const el = els.get(w.id); if (!el) continue;
@@ -352,13 +353,13 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 const edge = makeEdge();
 // 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
-const HOME = [.7, .8, .9], KEEPER = 'explorer'; let keeper = null, plate = null; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
+const HOME = [.7, .8, .9], KEEPER = 'explorer'; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
 const FRIEND = new URLSearchParams(location.search).get('friend') === '1'; let friend = null; // 시험용: 내 화면에만 나타나는 친구. 이때는 다른 사람과 잇지 않는다
 function gather(world) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (world && !keeper) {
     keeper = makeWalker({ id: 'dailywook', look: KEEPER, home: HOME, walk: .95, world }); keeper.tick(); const g = world.guests.all.find(g => g.npc); if (calm && g) g.show = 1;
-    plate = document.createElement('p'); plate.id = 'plate'; plate.innerHTML = '<b>dailywook</b>'; layer.append(plate); world.onBump = who => { if (who === keeper.id) keeper.bump(); else if (who === friend?.id) friend.bump(); else company?.bump(who); };
+    plate = document.createElement('button'); plate.id = 'plate'; plate.type = 'button'; plate.innerHTML = '<b aria-live="polite">dailywook</b>'; plate.addEventListener('click', greet); layer.append(plate); world.onBump = who => { if (who === keeper.id) keeper.bump(); else if (who === friend?.id) friend.bump(); else company?.bump(who); };
   }
   if (FRIEND && world && !friend) friend = makeWalker({ id: 'f0000001', look: farthest(myLook()[0]), world });
   if (FRIEND || !TOGETHER || company || !world || calm) return;
@@ -370,11 +371,25 @@ function gather(world) {
   });
   company.move(path.id);
 }
-// 이름표: 머리 위를 따라다니며 늘 화면을 바라본다. 당겨 보면 조금 커지고, 멀어져도 읽을 수 있는 크기를 지킨다
+// dailywook이나 이름표를 누르면 이름표가 잠시 인사말로 바뀐다. 한 바퀴를 다 돌 때까지 같은 말은 나오지 않는다
+const WORDS = ['Merry Christmas!', 'Happy New Year!', 'You did great this year.', 'Thank you for this year.', 'Be happy, always.', 'May your new year be warm.', 'Good things are coming.', 'See you next year!']; let bag = [], lastWord = '', hush = 0;
+function greet() {
+  if (!plate) return; hideCard(); if (!bag.length) { bag = WORDS.map(w => [Math.random(), w]).sort((a, b) => a[0] - b[0]).map(w => w[1]); if (bag.at(-1) === lastWord) bag.reverse(); }
+  tellName(lastWord = bag.pop()); clearTimeout(hush); hush = setTimeout(() => tellName('dailywook'), 5500); keeper.greet(view.world().camera.position);
+}
+function tellName(text) { const b = plate.firstChild; b.textContent = text; plate.classList.toggle('says', text !== 'dailywook'); b.style.animation = 'none'; b.offsetWidth; b.style.animation = ''; plate.wide = plate.offsetWidth; place(); }
+// 누른 자리가 dailywook의 몸 위인가. 작게 보일 때에도 손가락으로 누를 수 있는 너비를 둔다
+function onKeeper(e, world) {
+  const g = world?.guests.all.find(g => g.npc); if (!g) return false; const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, at = () => { v3.project(world.camera); return [(v3.x + 1) / 2 * r.width, (1 - v3.y) / 2 * r.height]; };
+  v3.set(g.x, g.y, g.z); const a = at(); world.guests.above(g, v3); const b = at(), dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l));
+  return Math.hypot(a[0] + dx * k - x, a[1] + dy * k - y) < Math.max(20, Math.sqrt(l) * .24);
+}
+// 이름표: 머리 위를 따라다니며 늘 화면을 바라본다. 당겨 보면 조금 커지고, 인사말을 할 때는 화면 밖으로 잘리지 않는다
 function hangPlate(world) {
-  const g = world?.guests.all.find(g => g.npc); if (!plate || !g) return; const cam = world.camera, H = canvas.clientHeight;
+  const g = world.guests.all.find(g => g.npc); if (!plate || !g) return; const cam = world.camera, W = canvas.clientWidth, H = canvas.clientHeight;
   world.guests.above(g, v3); const d = cam.position.distanceTo(v3); v3.project(cam); const off = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (plate.hidden !== off) plate.hidden = off; if (off) return;
-  const k = Math.min(1.4, .85 + H / (2 * d * Math.tan(cam.fov * Math.PI / 360)) / 250), to = `translate(${((v3.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;
+  const k = Math.min(1.4, .85 + H / (2 * d * Math.tan(cam.fov * Math.PI / 360)) / 250), half = (plate.wide || 0) * k / 2 + 8; let x = (v3.x + 1) / 2 * W; if (plate.classList.contains('says') && Math.abs(v3.x) < 1.05) x = Math.max(half, Math.min(W - half, x));
+  const to = `translate(${x.toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;
 }
 // 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 0.6초마다 그 자리의 색을 읽는다
 const legible = (() => {
@@ -395,7 +410,7 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); friend?.tick(); keeper?.tick(); hangPlate(view?.world?.()); legible(view?.world?.()); },
+      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); friend?.tick(); keeper?.tick(); legible(view?.world?.()); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); gather(view.world()); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
@@ -440,7 +455,7 @@ const legible = (() => {
     canvas.addEventListener('click', e => {
       if (swept()) return; // 끌거나 벌렸다 뗀 손은 걸음으로 치지 않는다
       if (lifted - pressed > 450 && e.pointerType !== 'mouse') return; // 옮기려고 짚었다가 그대로 뗀 손도
-      hideCard(); const w = view.world?.(); if (w) w.drop = placing ? placing.kind : false; tapped(e); view.tap(e); // 소원을 둘 때만 불빛을 내려놓는다
+      hideCard(); const w = view.world?.(); if (!placing && onKeeper(e, w)) { greet(); return; } if (w) w.drop = placing ? placing.kind : false; tapped(e); view.tap(e); // 소원을 둘 때만 불빛을 내려놓는다
     });
     canvas.addEventListener('keydown', e => view.key(e));
     // 휴대폰은 메모리가 모자라면 그림 장치를 거두어 간다. 미리 그려 둔 무늬까지 사라지므로 처음부터 다시 연다. 쓰던 글이 있으면 다 쓸 때까지 기다린다
