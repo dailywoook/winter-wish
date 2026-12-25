@@ -5,7 +5,7 @@ export function makeEdge() {
   let shown = null, at = 0;
   return {
     frame(hour) {
-      const t = performance.now(); if (t - at < 100) return; at = t;
+      const t = performance.now(); if (t - at < 120) return; at = t;
       if (shown == null || Math.abs(hour - shown) > .02) { shown = hour; self.paintBand(hour); }
     },
   };

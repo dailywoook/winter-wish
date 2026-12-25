@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://vgkmoxogtehhzrncoaej.supabase.co" crossorigin>
-<link rel="modulepreload" href="./app.js?v=39">
+<link rel="modulepreload" href="./app.js?v=40">
 <link id="gowun" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" media="print">
 <script>
 // 글꼴 목록을 기다리느라 장면 준비가 늦어지지 않게 한다. 가림막은 글꼴까지 온 뒤에 걷는다(wish.js의 unveil)
@@ -34,12 +34,12 @@ look(false);document.addEventListener('visibilitychange',()=>{if(document.hidden
 // 어두운 모드의 Safari는 밝은 색(밝기 127 초과)을 제멋대로 어둡게 바꾸므로 그보다 어둡게 둔다
 {const root=document.documentElement,N=[8,11,46,18,26,74],M=[86,116,184,104,106,172],D=[92,130,196,96,118,184],A=[178,72,70,186,84,80],E=[58,46,116,98,80,146],
 tone=[[0,N],[5.8,N],[7,[68,68,132,78,76,140]],[8,M],[10,M],[11.5,D],[14,D],[15.2,A],[16.3,A],[17.3,E],[18.2,E],[19.2,[36,27,72,56,40,92]],[20.4,N],[24,N]];
-// Safari는 고정된 요소가 새로 생기거나 없어질 때만 띠의 색을 다시 읽고, 그때마다 0.1초 동안 색을 바꾼다. 여러 번 바꾸면 경계가 깜빡이므로, 불러오는 동안에는 검은 띠(#lid, #heel)로 덮어 두었다가 화면이 밝아지는 도중에 딱 한 번 치운다
-let c=[];const rgb=from=>'rgb('+c.slice(from,from+3)+')',set=(k,v)=>root.style.setProperty(k,v);
-self.paintBand=h=>{let i=0;while(i<tone.length-2&&tone[i+1][0]<=h)i++;const [s,a]=tone[i],[e,b]=tone[i+1],x=Math.min(1,(h-s)/(e-s)),k=x*x*(3-2*x),was=c.join();c=a.map((v,j)=>Math.round(v+(b[j]-v)*k));if(c.join()===was)return;
-set('--sky',rgb(0));set('--floor',rgb(3));if(!root.classList.contains('open'))return;document.querySelector('meta[name=theme-color]').content=rgb(0);
-if(root.classList.contains('band'))for(const id of ['edge','sill']){const old=document.getElementById(id);old?.replaceWith(old.cloneNode())}};
-self.openBand=()=>{if(root.classList.contains('open'))return;root.classList.add('open');document.querySelector('meta[name=theme-color]').content=rgb(0);for(const id of ['lid','heel'])document.getElementById(id)?.remove();setTimeout(()=>{for(const id of ['dusk','dim'])document.getElementById(id)?.remove()},400)};
+// Safari는 고정된 요소가 새로 생기거나 없어질 때만 띠의 색을 다시 읽으므로, 색이 바뀔 때마다 #edge와 #sill을 새것으로 바꿔 끼운다. 그때마다 스스로 0.1초에 걸쳐 색을 섞는다
+// open은 띠가 밝아진 정도(0은 검은 로딩 화면, 1은 다 밝아진 뒤). 밝아지는 동안의 값은 lift()가 정한다
+let c=[],open=0;const rgb=(from,k=1)=>'rgb('+c.slice(from,from+3).map(v=>Math.round(v*k))+')',set=(k,v)=>root.style.setProperty(k,v);
+const dress=()=>{const top=rgb(0,open);set('--lid',top);set('--base',rgb(3,open));document.querySelector('meta[name=theme-color]').content=top;if(root.classList.contains('band'))for(const id of ['edge','sill']){const old=document.getElementById(id);old?.replaceWith(old.cloneNode())}};
+self.paintBand=h=>{let i=0;while(i<tone.length-2&&tone[i+1][0]<=h)i++;const [s,a]=tone[i],[e,b]=tone[i+1],x=Math.min(1,(h-s)/(e-s)),k=x*x*(3-2*x),was=c.join();c=a.map((v,j)=>Math.round(v+(b[j]-v)*k));if(c.join()===was)return;set('--sky',rgb(0));set('--floor',rgb(3));if(open||!was)dress()};
+self.openBand=k=>{if(k===open)return;open=k;root.classList.toggle('open',k===1);dress()};
 const d=new Date();paintBand(d.getHours()+d.getMinutes()/60);
 if(CSS.supports('-webkit-touch-callout','none')&&!navigator.standalone||/[?&]edge=band/.test(location.search))root.classList.add('band')}
 </script>
@@ -55,27 +55,24 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #shotImg{-webkit-touch-callout:default}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
-/* 아이폰 맨 위와 맨 아래 띠(edge.js). 풍경과 창이 모두 띠와 같은 색(--sky, --floor)에서 번져 나온다. 양 끝의 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다. 불러오는 동안에는 검은 단색(#lid, #heel)과 검은 번짐(#dusk, #dim)이 그 위를 덮고, 화면이 밝아지는 도중에 한 번에 걷힌다 */
-#edge,#haze,#sill,#drift,#lid,#heel,#dusk,#dim{display:none;position:fixed;left:0;right:0}
-#edge,#haze,#lid,#dusk{top:0}
-#sill,#drift,#heel,#dim{bottom:0}
-.band :is(#edge,#haze,#sill,#drift,#lid,#heel,#dusk,#dim){display:block}
-#lid,#heel{height:12px;z-index:11;background-color:#000}
-#dusk,#dim{position:absolute;z-index:8;transition:opacity .12s linear}
-.open :is(#dusk,#dim){opacity:0}
-#sill{height:12px;z-index:10;background-color:var(--floor)}
-#edge{height:12px;z-index:10;background-color:var(--sky)}
-#haze,#dusk,.band .sheet::before{height:190px;pointer-events:none;background:var(--sky);-webkit-mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent);mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent)}
+/* 아이폰 맨 위와 맨 아래 띠(edge.js). 풍경과 창이 모두 띠와 같은 색(--sky, --floor)에서 번져 나온다. 양 끝의 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다. 불러오는 동안에는 풍경, 번짐, 단추가 모두 가림막 아래에 있어 함께 밝아진다. 그동안 양 끝의 단색은 mask로 감추고(감춰도 Safari는 그 색을 읽는다) 띠에 줄 색(--lid, --base)만 담는다 */
+#edge,#haze,#sill,#drift{display:none;position:fixed;left:0;right:0}
+#edge,#haze{top:0}
+#sill,#drift{bottom:0}
+.band :is(#edge,#haze,#sill,#drift){display:block}
+html:not(.open) :is(#edge,#sill){-webkit-mask:linear-gradient(transparent,transparent);mask:linear-gradient(transparent,transparent)}
+#sill{height:12px;z-index:10;background-color:var(--base)}
+#edge{height:12px;z-index:10;background-color:var(--lid)}
+#haze,.band .sheet::before{height:190px;pointer-events:none;background:var(--sky);-webkit-mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent);mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent)}
 .band .sheet::before{content:"";position:absolute;left:0;right:0;top:0}
-#drift,#dim,.band .sheet::after{height:150px;pointer-events:none;background:var(--floor);-webkit-mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent);mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent)}
+#drift,.band .sheet::after{height:150px;pointer-events:none;background:var(--floor);-webkit-mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent);mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent)}
 .band .sheet::after{content:"";position:absolute;left:0;right:0;bottom:0}
 .band .sheet::after{z-index:-1}
 .band #write::after{bottom:auto;top:calc(var(--full,100%) - var(--top,0px) - 150px)} /* 자판이 올라와도 화면 맨 아래에 머문다 */
 .band #write::before{top:calc(var(--top,0px)*-1)}
-#dusk,#dim{background:#000}
 html.band.open,.band.open body,.band.open body.lit{background:var(--sky)}
 html.band:not(.open) body.lit{background:#000}
-#veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
+#veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.33s cubic-bezier(.45,0,.25,1)}
 #veil.off{opacity:0;pointer-events:none}
 /* 불러오는 동안 내리는 눈. 눈송이마다 방향, 빠르기, 크기가 다르다(값은 아래 veil 옆의 스크립트가 고른다). 장면을 준비하느라 바빠도 끊기지 않게 transform과 translate만 움직인다 */
 #veil i{position:absolute;left:var(--x);top:-14px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(rgba(255,250,255,var(--a)) 22%,rgba(255,250,255,0) 70%);transform:translate(calc(var(--dx)*var(--p)),calc(104vh*var(--p)));animation:snowfall var(--t) calc(var(--t)*var(--p)*-1) linear infinite,drift var(--u) calc(var(--u)*var(--p)*-1) ease-in-out infinite alternate}
@@ -201,18 +198,14 @@ body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=39를 모두 바꾼다 -->
+<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=40를 모두 바꾼다 -->
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
 <div id="sill" aria-hidden="true"></div>
-<div id="lid" aria-hidden="true"></div>
-<div id="heel" aria-hidden="true"></div>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
 <div id="haze" aria-hidden="true"></div>
 <div id="drift" aria-hidden="true"></div>
-<div id="dusk" aria-hidden="true"></div>
-<div id="dim" aria-hidden="true"></div>
 <div id="lamps"></div>
 
 <header id="top">
@@ -299,14 +292,17 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 // 눈송이를 흩뿌린다. 들어올 때마다 다르게, 왼쪽이나 오른쪽으로 저마다 다른 기울기로 내린다
 { const r=(a,b)=>a+Math.random()*(b-a),v=document.getElementById('veil'),n=innerWidth>700?110:72;
   for(let k=0;k<n;k++){const near=Math.random()**2.2,lean=r(-1,1),f=document.createElement('i'); // near: 0은 멀고 작은 눈, 1은 가깝고 큰 눈
-    const q={x:r(-12,112)+'%',s:(5+near*17).toFixed(1)+'px',a:(r(.5,.95)-near*.4).toFixed(2),dx:(lean*innerHeight*.62).toFixed(0)+'px',t:(r(12,19)-near*8).toFixed(1)+'s',u:r(1.8,4).toFixed(1)+'s',w:(r(4,14)+near*10).toFixed(0)+'px',p:(k/n+r(0,1/n)).toFixed(3)};
+    const q={x:r(-12,112)+'%',s:(5+near*17).toFixed(1)+'px',a:(r(.5,.95)-near*.4).toFixed(2),dx:(lean*innerHeight*.62).toFixed(0)+'px',t:((r(12,19)-near*8)/1.2).toFixed(1)+'s',u:r(1.5,3.3).toFixed(1)+'s',w:(r(4,14)+near*10).toFixed(0)+'px',p:(k/n+r(0,1/n)).toFixed(3)};
     for(const c in q)f.style.setProperty('--'+c,q[c]);v.append(f)} }
 // 가림막을 걷는다. 파일을 못 읽었거나 너무 오래 걸리면 준비된 만큼이라도 보여 준다
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');
-  setTimeout(openBand,1300); // 가림막이 반쯤 걷혀 화면이 가장 빠르게 밝아지는 때
-  setTimeout(()=>v.remove(),3000)}
+  // 띠도 가림막과 같은 곡선으로 밝힌다. Safari가 색을 받아(약 0.03초) 0.1초 동안 섞으므로, 그만큼 뒤의 값을 미리 준다. 앞의 섞기가 끝난 다음에 새 값을 주어야 깜빡이지 않는다
+  const bend=t=>{let a=0,b=1;for(let i=0;i<20;i++){const m=(a+b)/2,n=1-m;if(3*n*n*m*.45+3*n*m*m*.25+m*m*m<t)a=m;else b=m}const n=1-a;return 3*n*a*a+a*a*a}; // 아래 #veil의 cubic-bezier(.45,0,.25,1)
+  const LONG=2330,fade=v.getAnimations?.().find(a=>a.transitionProperty==='opacity');let at=-1e3;
+  const follow=()=>{const t=fade?.currentTime??LONG;if(t>=LONG-130)return openBand(1);if(t-at>=112){at=t;openBand(Math.min(.999,bend((t+130)/LONG)))}requestAnimationFrame(follow)};follow();
+  setTimeout(()=>{v.remove();openBand(1)},2500)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./app.js?v=39" onerror="lift()"></script>
+<script type="module" src="./app.js?v=40" onerror="lift()"></script>
 </body>
 </html>

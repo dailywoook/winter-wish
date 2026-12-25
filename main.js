@@ -12,7 +12,7 @@ const LOAD = {
   autumn: async () => { const [f, t] = await Promise.all([import('./field.js'), import('./autumn.js')]); return (...a) => f.make(...a, t.theme); },
   winter: async () => (await import('./winter.js')).make,
 };
-const { min, max } = Math, TURN = 1.5; // 장면이 바뀌는 데 걸리는 시간(초)
+const { min, max } = Math, LIVELY = 1.2, TURN = 1.5; // LIVELY: 사람, 동물, 카메라, 눈이 모두 함께 이만큼 빠르게 흐른다(낮과 밤은 실제 시각대로). 장면이 바뀌는 데 걸리는 시간(초)
 
 export function start(canvas, { seasons, first = seasons[0], manual = false, dpr, onSeason, onReady, onFrame, probe } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: manual });
@@ -79,7 +79,7 @@ export function start(canvas, { seasons, first = seasons[0], manual = false, dpr
     before = performance.now(); if (!manual) { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
   }
   function frame(dt) {
-    if (!manual) passEvening(dt); stepCamera(dt); worlds[now].advance(dt); onFrame?.(dt, worlds[now], now, evening);
+    if (!manual) passEvening(dt); stepCamera(dt * LIVELY); worlds[now].advance(dt * LIVELY); onFrame?.(dt, worlds[now], now, evening);
     if (turn) {
       turn.t += dt / TURN; if (turn.t >= 1) { finish(); worlds[now].draw(0); return; }
       const t = turn.t; wipe.uniforms.turn.value = t * t * (3 - 2 * t); renderer.setRenderTarget(null); renderer.render(flat, eye);
