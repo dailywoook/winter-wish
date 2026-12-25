@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://vgkmoxogtehhzrncoaej.supabase.co" crossorigin>
-<link rel="modulepreload" href="./app.js?v=61">
+<link rel="modulepreload" href="./app.js?v=62">
 <link id="gowun" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" media="print">
 <script>
 // 글꼴 목록을 기다리느라 장면 준비가 늦어지지 않게 한다. 가림막은 글꼴까지 온 뒤에 걷는다(wish.js의 unveil)
@@ -153,14 +153,22 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .link input{font-size:14px}
 .link button{flex:none;height:48px;padding:0 18px;border:0;border-radius:16px;background:rgba(255,243,230,.14);font-weight:700}
 .note{font-size:13px;color:var(--soft);margin:6px 2px 14px}
-#shot img{display:block;width:min(100%,280px);margin:4px auto 12px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+/* 스토리용 장면: 화면 가득한 장면이 번쩍 찍힌 뒤 0.7 크기로 줄어들어 자리 잡는다. 단추는 '소원 두고 가기'와 같은 유리 단추 */
+#shot.sheet{background:rgba(24,14,38,.78)}
+#shot.sheet.sheet>div{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:12px 26px calc(14px + env(safe-area-inset-bottom,0px));gap:12px;border-radius:0;overflow:hidden;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+#shot img{display:block;flex:none;margin:auto 0 0;height:70vh;height:70dvh;aspect-ratio:9/16;width:auto;border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.4);will-change:transform}
+#shot .sub{margin:0 0 auto;text-align:center;font-size:13px}
+#shot .row{width:100%;max-width:480px}
+#shot .row button{flex:1;height:54px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.2);color:#fff;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+#shot .row button:active{background:rgba(255,255,255,.36)}
+#flash{position:fixed;inset:0;background:#fffaf2;opacity:0;pointer-events:none}
 /* 소원 쓰는 창: 화면 가운데에 놓이는 빈 크래프트지 편지지. --top과 --tall은 자판을 뺀 보이는 화면(wish.js) */
 #write{top:var(--top,0px);bottom:auto;height:var(--tall,100%);align-items:center;container-type:size;box-shadow:0 0 0 100vmax rgba(24,14,38,.36);animation:dim .3s ease-out;transition:top .25s ease-out,height .25s ease-out;--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
 #write>div{position:relative;max-height:none;margin-bottom:68px;isolation:isolate;overflow:visible;color:var(--ink);width:calc(100% - 40px);max-width:420px;padding:24px;border-radius:0;animation:letter .3s ease-out;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* dailywook의 이름표: 작은 양피지 조각 */
 #plate{position:absolute;left:0;top:0;margin:0;padding:6px 14px 7px;transform-origin:50% 100%;pointer-events:auto;touch-action:none;border:0;background:none;white-space:nowrap;font-weight:700;font-size:14px;line-height:1.3;letter-spacing:.02em;color:rgba(66,63,62,.85)}
 .ouch{position:absolute;left:0;top:0;margin:0;padding:5px 12px 6px;white-space:nowrap;font-weight:700;font-size:14px;line-height:1.3;color:rgba(66,63,62,.85);animation:appear .15s ease-out}
-#plate::before,.ouch::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32' preserveAspectRatio='none' fill='none'%3E%3Cg stroke='%234a3a22' stroke-width='.45' stroke-opacity='.17'%3E%3Cpath d='M31.5 5l-2 4 .8 3-2.6 5M78 27l-1.6-5 1.4-3-2.4-4M0 21l6-1.6 4 1.2 5-.8M100 10l-6 1.8-3-1-5 1.6M58 32l1.6-4-1-2'/%3E%3C/g%3E%3Cg fill='%234a3a22' fill-opacity='.11'%3E%3Ccircle cx='20' cy='25' r='.8'/%3E%3Ccircle cx='54' cy='4.5' r='.6'/%3E%3Ccircle cx='88' cy='22' r='.9'/%3E%3Ccircle cx='44' cy='28' r='.5'/%3E%3Ccircle cx='7' cy='10' r='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%,url(stain.jpg?v=61) 0 0/100% 100% #dfc5a3;clip-path:polygon(2% 14%,7% 6%,14% 11%,23% 4%,30% 8%,31.5% 17%,33% 8%,45% 3%,57% 8%,68% 3%,79% 9%,89% 4%,97% 11%,99% 26%,96.5% 41%,99.5% 55%,97% 70%,99% 86%,92% 95%,82% 90%,79.5% 91%,78% 82%,76.5% 94%,71% 97%,60% 91%,48% 97%,37% 92%,26% 98%,15% 92%,6% 97%,1% 86%,3.5% 70%,.5% 54%,3% 38%)}
+#plate::before,.ouch::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32' preserveAspectRatio='none' fill='none'%3E%3Cg stroke='%234a3a22' stroke-width='.45' stroke-opacity='.17'%3E%3Cpath d='M31.5 5l-2 4 .8 3-2.6 5M78 27l-1.6-5 1.4-3-2.4-4M0 21l6-1.6 4 1.2 5-.8M100 10l-6 1.8-3-1-5 1.6M58 32l1.6-4-1-2'/%3E%3C/g%3E%3Cg fill='%234a3a22' fill-opacity='.11'%3E%3Ccircle cx='20' cy='25' r='.8'/%3E%3Ccircle cx='54' cy='4.5' r='.6'/%3E%3Ccircle cx='88' cy='22' r='.9'/%3E%3Ccircle cx='44' cy='28' r='.5'/%3E%3Ccircle cx='7' cy='10' r='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%,url(stain.jpg?v=62) 0 0/100% 100% #dfc5a3;clip-path:polygon(2% 14%,7% 6%,14% 11%,23% 4%,30% 8%,31.5% 17%,33% 8%,45% 3%,57% 8%,68% 3%,79% 9%,89% 4%,97% 11%,99% 26%,96.5% 41%,99.5% 55%,97% 70%,99% 86%,92% 95%,82% 90%,79.5% 91%,78% 82%,76.5% 94%,71% 97%,60% 91%,48% 97%,37% 92%,26% 98%,15% 92%,6% 97%,1% 86%,3.5% 70%,.5% 54%,3% 38%)}
 #plate b,.ouch b{position:relative;display:block;animation:appear .35s ease-out}
 #plate.says{width:max-content;max-width:176px;padding:8px 16px 9px;white-space:normal;text-align:center;text-wrap:balance}
 @keyframes appear{from{opacity:0}}
@@ -185,7 +193,7 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 18px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
+body:has(#shot.show) :is(#bar,#top,#plate),body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 편지지 바로 아래의 단추. 가장자리 바깥까지 눌린다 */
 #send{position:absolute;left:4px;right:4px;top:calc(100% + 12px);height:52px;border-radius:10px;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.03);-webkit-backdrop-filter:blur(12px) saturate(1.6) brightness(var(--glass,.69));backdrop-filter:blur(12px) saturate(1.6) brightness(var(--glass,.69));color:#fff;font-weight:700;font-size:18px;text-shadow:0 1px 6px rgba(20,12,40,.45);transition:opacity .2s}
 #send::before{content:"";position:absolute;inset:-12px -8px}
@@ -197,7 +205,7 @@ body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 @container(max-height:350px){#write>div{align-self:flex-end}}
 @container(max-height:239px){#write>div{padding:12px 20px 8px}#write textarea{height:102px;margin-top:0;width:calc(100% - 58px)}#write .count{margin:0 2px}#stamp{display:none}#shutLetter{right:8px;top:4px}}
 @container(max-height:195px){#write textarea{height:68px}#send{height:40px}}
-@media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.go,.plain{height:44px}#shot img{width:130px;margin-bottom:8px}}
+@media(max-height:480px){.sheet>div{max-width:620px;max-height:96%;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px))}.sheet h2{font-size:19px}.sheet .sub{margin-bottom:8px}textarea{height:54px;padding:8px 14px}.count{margin:2px 2px 6px}.go,.plain{height:44px}#shot .sub{display:none}#shot .row button{height:44px}}
 /* 친구 길에서는 길 이름이 보인다. 좁은 화면에서는 단추 아래 줄로 내려간다 */
 .named{--under:86px}
 @media(max-width:480px){#top{flex-wrap:wrap}#title{order:2;max-width:100%}#tools{width:100%;justify-content:flex-end}.named{--under:142px}}
@@ -206,7 +214,7 @@ body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=61를 모두 바꾼다 -->
+<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=62를 모두 바꾼다 -->
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
@@ -280,11 +288,11 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 </div></section>
 
 <section id="shot" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="shotH">
-  <h2 id="shotH">스토리용 장면</h2>
-  <p class="sub" id="shotSub">1080 × 1920 크기예요.</p>
+  <h2 id="shotH" class="unseen">스토리용 장면</h2>
   <img id="shotImg" alt="소원 불빛이 떠 있는 겨울 길 장면">
-  <div class="row"><button class="plain" type="button" data-close>닫기</button><button class="go" id="saveShot" type="button">사진으로 저장</button></div>
-</div></section>
+  <p class="sub" id="shotSub">미리보기를 길게 눌러도 저장할 수 있어요</p>
+  <div class="row"><button type="button" data-close>닫기</button><button id="saveShot" type="button">사진으로 저장</button></div>
+</div><i id="flash" aria-hidden="true"></i></section>
 
 <div id="toast" class="glass" role="status"></div>
 
@@ -313,6 +321,6 @@ function lift(){const v=document.getElementById('veil');if(!v||v.className)retur
   setTimeout(()=>{v.remove();openBand(1)},2500)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./app.js?v=61" onerror="lift()"></script>
+<script type="module" src="./app.js?v=62" onerror="lift()"></script>
 </body>
 </html>

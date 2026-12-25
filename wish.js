@@ -37,7 +37,7 @@ const icon = kind => `<svg viewBox="0 0 34 42" aria-hidden="true"><use href="#${
 /* ---------- 시트 ---------- */
 const open = id => { closeAll(); const s = $(id); s.classList.add('show'); s.setAttribute('aria-hidden', 'false'); };
 const closeAll = () => document.querySelectorAll('.sheet.show').forEach(s => { s.classList.remove('show'); s.setAttribute('aria-hidden', 'true'); });
-document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) closeAll(); }));
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || s.id === 'shot' && e.target === s.firstElementChild || e.target.closest('[data-close]')) closeAll(); }));
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hideCard(); stopPlacing(); } });
 
 /* ---------- 상태 ---------- */
@@ -346,9 +346,17 @@ async function story() {
   shotBlob = await new Promise(r => out.toBlob(r, 'image/png'));
   if (shotUrl) URL.revokeObjectURL(shotUrl);
   shotUrl = shotBlob ? URL.createObjectURL(shotBlob) : out.toDataURL('image/png');
-  $('shotImg').src = shotUrl;
-  $('shotSub').textContent = '1080 × 1920 크기예요. 미리보기를 길게 눌러도 저장할 수 있어요.';
-  open('shot');
+  const img = $('shotImg'); img.src = shotUrl; await img.decode?.().catch(() => {});
+  open('shot'); snap(img);
+}
+// 화면을 가득 채운 장면이 한 번 번쩍한 뒤, 잠깐 머물렀다가 0.7 크기로 줄어들며 제자리에 놓인다
+function snap(img) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !img.animate) return;
+  const r = img.getBoundingClientRect(), W = innerWidth, H = innerHeight, k = W < H ? Math.max(W / r.width, H / r.height) : H / r.height; // 세로 화면은 빈틈없이 채운다
+  const full = `translate(${W / 2 - r.left - r.width / 2}px,${H / 2 - r.top - r.height / 2}px) scale(${k})`, T = 1050, hold = .36;
+  img.animate([{ transform: full, borderRadius: '0px' }, { transform: full, borderRadius: '0px', offset: hold, easing: 'cubic-bezier(.3,.7,.2,1)' }, { transform: 'none', borderRadius: '14px' }], { duration: T });
+  $('flash').animate([{ opacity: 0 }, { opacity: .85, offset: .18, easing: 'ease-out' }, { opacity: 0 }], { duration: 520 });
+  for (const el of $('shot').querySelectorAll('.sub,.row')) el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .62 }, { opacity: 1, transform: 'none' }], { duration: T + 150, easing: 'ease-out' });
 }
 $('shotBtn').addEventListener('click', () => { hideCard(); story().catch(e => { console.error(e); toast('장면을 담지 못했어요'); }); });
 $('saveShot').addEventListener('click', async () => {
