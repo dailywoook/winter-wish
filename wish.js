@@ -331,18 +331,8 @@ $('copy').addEventListener('click', async () => {
 let shotBlob = null, shotUrl = '';
 async function story() {
   const world = view?.world?.(); if (!world) { toast('장면이 아직 준비 중이에요'); return; }
-  try { await document.fonts.load('700 64px "Gowun Batang"'); } catch {}
   const out = document.createElement('canvas'); out.width = 1080; out.height = 1920; const g = out.getContext('2d');
   world.photo(c => g.drawImage(c, 0, 0, 1080, 1920)); // 트리의 별과 사람이 함께 들어오는 구도로 새로 그린다
-  // 글자가 읽히도록 위아래를 살짝 어둡게
-  let sh2 = g.createLinearGradient(0, 0, 0, 520); sh2.addColorStop(0, 'rgba(36,22,58,.78)'); sh2.addColorStop(1, 'rgba(36,22,58,0)'); g.fillStyle = sh2; g.fillRect(0, 0, 1080, 520);
-  sh2 = g.createLinearGradient(0, 1600, 0, 1920); sh2.addColorStop(0, 'rgba(36,22,58,0)'); sh2.addColorStop(1, 'rgba(36,22,58,.55)'); g.fillStyle = sh2; g.fillRect(0, 1600, 1080, 320);
-  g.textAlign = 'center'; g.fillStyle = '#fff3e6'; g.shadowColor = 'rgba(30,16,50,.45)'; g.shadowBlur = 22;
-  g.font = '700 76px "Gowun Batang", serif'; g.fillText(path.id === PLAZA ? '두고 가는 저녁' : $('name').textContent, 540, 250);
-  g.font = '400 42px "Gowun Batang", serif'; g.fillStyle = '#ffd2a6';
-  g.fillText(wishes.length ? `불빛 ${wishes.length}개가 놓였어요` : '첫 불빛을 기다리는 중', 540, 330);
-  g.font = '400 34px "Gowun Batang", serif'; g.fillStyle = 'rgba(255,243,230,.85)';
-  if (path.id !== PLAZA) g.fillText('두고 가는 저녁', 540, 1830);
   shotBlob = await new Promise(r => out.toBlob(r, 'image/png'));
   if (shotUrl) URL.revokeObjectURL(shotUrl);
   shotUrl = shotBlob ? URL.createObjectURL(shotBlob) : out.toDataURL('image/png');
@@ -356,7 +346,7 @@ function snap(img) {
   const full = `translate(${W / 2 - r.left - r.width / 2}px,${H / 2 - r.top - r.height / 2}px) scale(${k})`, T = 1050, hold = .36;
   img.animate([{ transform: full, borderRadius: '0px' }, { transform: full, borderRadius: '0px', offset: hold, easing: 'cubic-bezier(.3,.7,.2,1)' }, { transform: 'none', borderRadius: '14px' }], { duration: T });
   $('flash').animate([{ opacity: 0 }, { opacity: .85, offset: .18, easing: 'ease-out' }, { opacity: 0 }], { duration: 520 });
-  for (const el of $('shot').querySelectorAll('.sub,.row')) el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .62 }, { opacity: 1, transform: 'none' }], { duration: T + 150, easing: 'ease-out' });
+  for (const el of $('shot').querySelectorAll('.row')) el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .62 }, { opacity: 1, transform: 'none' }], { duration: T + 150, easing: 'ease-out' });
 }
 $('shotBtn').addEventListener('click', () => { hideCard(); story().catch(e => { console.error(e); toast('장면을 담지 못했어요'); }); });
 $('saveShot').addEventListener('click', async () => {
