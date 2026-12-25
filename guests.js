@@ -96,6 +96,7 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
     }
     return hit;
   }
+  const nearest = me => all.reduce((d, g) => min(d, hypot(g.x - me.x, g.z - me.z)), all.length ? 99 : 0);
   const knock = (g, catchUp) => { if (catchUp) g.buf.splice(0, g.buf.length - 1); begin(g, 3); g.flag = 3; g.apart = false; moving = true; }; // catchUp: 상대가 이미 부딪힌 자리까지 와 있으므로 얼른 따라잡는다. 소식을 기다리지 않고 그 자리에서 함께 넘어진다
   const at = new THREE.Vector3();
   function draw(time, dark, near) {
@@ -105,5 +106,5 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
       g.P.lantern.localToWorld(at.set(0, -.212, 0)); g.light.position.copy(at); g.light.scale.setScalar(1.3 * s * (1 + .07 * sin(time * 7.3 + g.slot * 2)) * (1 + .55 * dark));
     }
   }
-  return { hear, leave, clear: () => { for (const g of all) g.leaving = true; }, step, draw, all, meet, knock, CALM, get busy() { return moving; } };
+  return { hear, leave, clear: () => { for (const g of all) g.leaving = true; }, step, draw, all, meet, nearest, knock, CALM, get busy() { return moving; } };
 }

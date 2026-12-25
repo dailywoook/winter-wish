@@ -9,7 +9,7 @@ https://dailywoook.github.io/winter-wish/
 - 장면은 `winter.js`, 화면과 소원 쓰기는 `wish.js`, 저장소 연결은 `store.js`에 있습니다.
 - 소원은 Supabase에 저장됩니다. 주소와 공개 키는 `config.js`, 표와 규칙은 `db/schema.sql`에 있습니다. 비밀 키와 데이터베이스 비밀번호는 이 저장소에 넣지 않습니다.
 
-시험판: 주소에 `?together=1`을 붙이면 같은 시간에 들어온 사람들이 서로 보입니다. 자리와 움직임만 Supabase Realtime으로 주고받고 저장하지 않습니다(`together.js`, `guests.js`).
+같은 시간에 들어온 사람들이 서로 보이고 부딪힙니다. 자리와 움직임만 Supabase Realtime으로 주고받고 저장하지 않습니다(`together.js`, `guests.js`). 끄려면 `config.js`의 `TOGETHER`를 `false`로 바꾸고 묶어서 올립니다. 이미 들어와 있는 사람까지 바로 끊으려면 Supabase 대시보드의 Realtime 설정에서 서비스를 끕니다. 두 경우 모두 혼자 걷는 화면으로 돌아갑니다.
 
 ## 소원 관리
 

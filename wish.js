@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as db from './store.js';
 import { makeEdge } from './edge.js';
 import { walkTogether } from './together.js';
+import { TOGETHER as ON } from './config.js';
 import { myLook } from './look.js';
 
 const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
@@ -348,15 +349,15 @@ $('saveShot').addEventListener('click', async () => {
 // 밝은 시간에는 유리 단추를 조금 더 어둡게 해 흰 글자가 읽히게 한다
 let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v !== tint) document.documentElement.style.setProperty('--glass', tint = v); };
 const edge = makeEdge();
-// 시험판: 주소에 ?together=1을 붙이면 같은 시간에 들어온 사람들이 서로 보인다
-const TOGETHER = new URLSearchParams(location.search).get('together') === '1'; let company = null;
+// 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
+const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
 function gather(world) {
   if (!TOGETHER || company || !world || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  world.scatter(); const chip = $('company'), g = world.guests; chip.hidden = false;
+  world.scatter(); const g = world.guests;
   company = walkTogether({
     look: myLook()[0], field: world.field, hear: g.hear, leave: g.leave, clear: g.clear, bumped: world.bumped,
     state: () => { const s = world.here(); s.vx *= 1.2; s.vz *= 1.2; return s; }, // 장면은 1.2배로 흐른다(main.js의 LIVELY). 실제 시간의 빠르기로 알린다
-    status: n => { chip.textContent = n > 1 ? `함께 ${n}명` : n ? '혼자예요' : '연결 중'; },
+    nearest: () => g.nearest(world.here()),
   });
   world.onBump = who => company.bump(who); company.move(path.id);
 }

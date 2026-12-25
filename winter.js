@@ -1010,7 +1010,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     me.fall = 1e-4; me.skid = 0; me.doom = false; me.face = atan2(-ux, -uz); me.vx = ux * 1.5; me.vz = uz * 1.5; me.ax = me.az = 0; me.cap = 0; safe = performance.now() + wait * 1000; stir = true; guests.knock(g, late);
     specksOn.toss(16, [(me.x + g.x) / 2, me.y + .5, (me.z + g.z) / 2], [0, .9, 0], { color: ['#ffffff', '#ece6f4'], shape: 'dot', size: [.03, .06], life: [.5, 1], fall: 2.4, wide: .9 });
   }
-  const steady = () => !me.fall && !me.spinV && !me.give && performance.now() > safe;
+  const steady = () => !self.writing?.() /* 글을 쓰는 동안에는 넘어지지 않는다 */ && !me.fall && !me.spinV && !me.give && performance.now() > safe;
   function bump() { if (!steady()) return; const g = guests.meet(me); if (g) { tumble(g, 8); onBump?.(g.id); } }
   function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } if (guests.all.length) { guests.step(dt); bump(); } draw(dt); }
 
@@ -1082,7 +1082,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0 }),
     set onBump(f) { onBump = f; },
     bumped(id) { const g = guests.all.find(g => g.id === id); if (g && steady() && g.apart && hypot(g.x - me.x, g.z - me.z) < 2.5) tumble(g, guests.CALM, true); }, // 상대의 화면에서 먼저 부딪혔다
-    scatter() { for (let i = 0; i < 40; i++) { const x = START[0] + (Math.random() * 2 - 1) * 2.4, z = START[1] + (Math.random() * 2 - 1) * 1; if (!open(x, z)) continue; look.x = cen.x = me.x = x; look.z = cen.z = me.z = z; me.y = surface(x, z); aim.move(x - START[0], z - START[1]); fresh = true; break; } const end = me.path.at(-1); if (end) for (let i = 0; i < 20; i++) { const x = end[0] + (Math.random() * 2 - 1) * 2.2, z = end[1] + (Math.random() * 2 - 1) * 1.5; if (open(x, z)) { me.path[me.path.length - 1] = [x, z]; break; } } }, // 여럿이 같은 자리에서 겹쳐 시작하지 않게
+    scatter() { for (let i = 0; i < 40; i++) { const x = START[0] + (Math.random() * 2 - 1) * 2.4, z = START[1] + (Math.random() * 2 - 1) * 1; if (!open(x, z)) continue; look.x = cen.x = me.x = x; look.z = cen.z = me.z = z; me.y = surface(x, z); aim.move(x - START[0], z - START[1]); fresh = true; break; } const end = me.path.at(-1); if (end) for (let i = 0; i < 20; i++) { const x = end[0] + (Math.random() * 2 - 1) * 1.6, z = end[1] + (Math.random() * 2 - 1) * .9; if (open(x, z)) { me.path[me.path.length - 1] = [x, z]; break; } } }, // 여럿이 같은 자리에서 겹쳐 시작하지 않게
     height: surface, field: FIELD, set drop(v) { dropNext = v; }, // 다음 탭에서 내려놓을 것('lamp', 'gift', 없으면 false)
     set shut(v) { shut = v; },
     stale: () => covered().join() !== hidden.join(), set out(t) { out = t; } };
