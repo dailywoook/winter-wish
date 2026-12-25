@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as db from './store.js';
 import { makeEdge } from './edge.js';
+import { PAGES } from './scribe.js';
 import { makeWalker } from './walker.js';
 import { walkTogether } from './together.js';
 import { TOGETHER as ON } from './config.js';
@@ -367,10 +368,12 @@ const edge = makeEdge();
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
 const HOME = [.7, .8], KEEPER = 'explorer'; // 들판에 늘 있는 dailywook: 모닥불 앞에서 시작해 마을을 두루 돌아다닌다. 모습은 keeper.js
 const SPOTS = [[.2, .7, 1], [-5.4, .2, 1], [2.2, -4.6, 1], [3, -2.2, .8], [-9.4, 1, .8], [-5.4, 4.2, 1.4], [-2.2, 2.7, .9]]; // 모닥불 앞, 트리 앞, 오두막 앞, 썰매 옆, 왼쪽 오두막, 앞쪽 눈밭, 강가
+const YEAR = new Date().getFullYear() + (new Date().getMonth() > 5 ? 1 : 0);
+const NOTES = ['Merry Xmas', String(YEAR), 'Be happy', '♥'], FIRESIDE = [.05, -.35, -1.3, -.75], TREESIDE = [-2.6, -3.7, -6, -4.7]; // 눈에 쓰는 말과, 불을 쬐고 트리를 올려다보는 자리
 function gather(world) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (world && !keeper) {
-    keeper = makeWalker({ id: 'dailywook', look: KEEPER, home: HOME, spots: SPOTS, walk: 1.15, world }); keeper.tick(); const g = world.guests.all.find(g => g.npc); if (calm && g) g.show = 1;
+    keeper = makeWalker({ id: 'dailywook', look: KEEPER, home: HOME, spots: SPOTS, pages: PAGES, words: NOTES, fire: FIRESIDE, tree: TREESIDE, walk: 1.15, world }); keeper.tick(); const g = world.guests.all.find(g => g.npc); if (calm && g) g.show = 1;
     plate = document.createElement('button'); plate.id = 'plate'; plate.type = 'button'; plate.innerHTML = '<b aria-live="polite">dailywook</b>'; plate.addEventListener('click', greet); layer.append(plate); world.onBump = who => { if (who === keeper.id) keeper.bump(); else company?.bump(who); };
   }
   if (!TOGETHER || company || !world || calm) return;

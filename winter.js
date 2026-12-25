@@ -17,6 +17,7 @@ import { FIRE, HEARTH, makeCampfire } from './campfire.js';
 import { among, makeParticles } from './particles.js';
 import { facing, makeRig } from './orbit.js';
 import { WIDTH, SLOTS as PEOPLE, makeGuests } from './guests.js';
+import { makeScribe, onPage } from './scribe.js';
 
 const { sin, cos, abs, min, max, PI, hypot, exp, floor, sqrt, atan2 } = Math;
 const V3 = THREE.Vector3;
@@ -403,7 +404,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   { const lumps = [], one = new THREE.SphereGeometry(1, 14, 9); // 눈 무더기는 한 덩어리로 묶어 한 번에 그린다
     for (let i = 0; i < 300; i++) {
       const x = between(-21, 21), z = between(-13, 14), r = between(.08, .3), ry = rnd() * 3;
-      if (riverDist(x, z) > .75 && !CABINS.some(([cx, cz]) => hypot(x - cx, z - cz) < 2.2)) lumps.push(one.clone().scale(r * 1.4, r * .7, r).rotateY(ry).translate(x, ground(x, z) + r * .1, z));
+      if (riverDist(x, z) > .75 && !onPage(x, z) && !CABINS.some(([cx, cz]) => hypot(x - cx, z - cz) < 2.2)) lumps.push(one.clone().scale(r * 1.4, r * .7, r).rotateY(ry).translate(x, ground(x, z) + r * .1, z));
     }
     add(scene, mergeGeometries(lumps), paint(SNOW)).layers.set(FAR); }
   // 눈사람
@@ -448,7 +449,7 @@ export async function make(renderer, canvas, still, opt = {}) {
   for (const [w, h, c, b, dx, dz, a] of [[.56, .42, '#b8434a', '#f6e2c4', -1.9, 1.5, .3], [.42, .56, '#4f8572', '#f0c98a', -1.25, 1.75, -.4], [.48, .32, '#f1e4dc', '#c4433c', 1.85, 1.5, .7]]) { const g = present(w, h, c, b); g.position.set(dx, ground(FIR[0] + dx, FIR[1] + dz) - ground(...FIR) + .02, dz); g.rotation.y = a; yule.add(g); block.push([FIR[0] + dx * TREE, FIR[1] + dz * TREE, w * TREE * .75]); }
 
   // 눈 위에 남는 발자국. 오래된 것부터 지운다
-  const PRINTS = 320, foot = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 5).scale(.058, .01, .115), paint('#b3a6dc'), PRINTS);
+  const PRINTS = 420, foot = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 5).scale(.058, .01, .115), paint('#b3a6dc'), PRINTS);
   const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), ONE = new V3(1, 1, 1), size1 = new V3(), ZERO = new V3(0, 0, 0), tmp = new V3();
   for (let i = 0; i < PRINTS; i++) foot.setMatrixAt(i, M.compose(tmp.set(0, -9, 0), Q.identity(), ZERO));
   foot.frustumCulled = false; foot.layers.set(FAR); scene.add(foot); let pi = 0;
@@ -934,6 +935,13 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.elbow[1].rotation.x = -.96 + .4 * c + .45 * spinK + .5 * up + .3 * sit + .6 * arms;
     person.hang(.12 * sw + .1 * min(1, speed / 2) + sin(time * 2) * .05 + .4 * flail * sin(down * 11) + .45 * arms * sin(u * 11), -.22 * spinK + .1 * wob + .25 * tilt);
     person.head.rotation.x = .04 - .6 * wx + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .36 * gaze.calm) * (1 - sit) + (.12 + .07 * run) * sw + .08 * care * step; person.head.rotation.z = -.6 * wz;
+    if (me.write > .01 || me.warm > .01 || me.gaze > .01) { // 들판의 dailywook만 하는 몸짓: 나뭇가지로 눈에 글씨 쓰기, 불 쬐기, 올려다보기
+      const w = me.write, h = me.warm, u = me.gaze, A = person.arm, e = person.elbow, q = sin(time * 5.2) * w;
+      person.bend(wx + .34 * w + .1 * h - .13 * u, wy + .05 * q, wz);
+      A[0].rotation.x = mix(A[0].rotation.x, -.95 + .07 * q, w); A[0].rotation.x = mix(A[0].rotation.x, -1.3 + .03 * sin(time * 2.3), h); A[0].rotation.z += .06 * q; e[0].rotation.x = mix(e[0].rotation.x, -.35 - .1 * q, max(w, h));
+      A[1].rotation.x = mix(A[1].rotation.x, -.75, h); e[1].rotation.x = mix(e[1].rotation.x, -.7, h);
+      person.head.rotation.x += .12 * w - .5 * u;
+    }
     if (shove) {
       const l = lie, reach = max(l, .8 * sin(min(1, shove / .4) * PI)); // 두 팔은 넘어지는 쪽으로 뻗거나 활짝 벌어진다
       person.bend(.55 * curl + (.16 * rear - .12 * front) * l, 0, -.22 * side * l);
@@ -945,6 +953,12 @@ export async function make(renderer, canvas, still, opt = {}) {
   }
   const setPose = () => poseOf(person, me, gaze);
   const guests = makeGuests({ scene, paint, glow, owns: DEER.slice(10), tag: 12, pose: poseOf, surface, field: FIELD, icy: (x, z) => riverDist(x, z) < -.1, MOVE });
+  // 들판의 dailywook이 눈에 쓰는 글씨와, 쓰는 동안 손에 쥐는 나뭇가지
+  const scribe = makeScribe({ scene, paint, ground, layer: FAR }), twig = new THREE.Mesh(new THREE.CylinderGeometry(.013, .02, 1, 7).translate(0, .5, 0), paint('#6b4a3c')); twig.castShadow = true; twig.visible = false; scene.add(twig);
+  const hold = () => {
+    const g = scribe.pen && guests.all.find(g => g.npc && g.write > .5 && g.mesh.visible); twig.visible = !!g; if (!g) return;
+    const [x, z] = scribe.pen, tip = tmp.set(x, ground(x, z), z), hand = g.P.elbow[0].localToWorld(slope.set(0, -.25, 0)).sub(tip), l = hand.length(); twig.position.copy(tip); twig.quaternion.setFromUnitVectors(UP, hand.divideScalar(l)); twig.scale.set(1, l + .22, 1);
+  };
   let lit = -1;
   function draw(dt) {
     specksOn.draw(time, cen.x); dim(); scene.background.copy(evening.sky); scene.fog.color.copy(evening.fog); iu.rch.value = reach.value;
@@ -979,6 +993,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     for (const k in things) things[k].done(count[k]); aura.count = wishes.length; aura.visible = wishes.length > 0; aura.instanceMatrix.needsUpdate = true;
     for (const d of herd) { d.root.visible = hypot(d.x - cen.x, d.z - cen.z) < 9 + tall / view.zoom * (.6 + .5 * camera.aspect) || photo || intro > 0; d.draw(time, dark); }
     if (guests.all.length) guests.draw(time, dark, g => hypot(g.x - cen.x, g.z - cen.z) < 9 + tall / view.zoom * (.6 + .5 * camera.aspect) || photo || intro > 0);
+    hold();
     for (let i = 1; i < LAMPS; i++) lamps.value[i].w = 0;
     const far = w => hypot(w.x - cen.x, w.z - cen.z) - (slots.some(s => s.w === w) ? 1 : 0), near = [...wishes].sort((a, b) => far(a) - far(b)).slice(0, SLOTS), wait = near.filter(w => !slots.some(s => s.w === w)), f = dt ? min(1, dt * 1.6) : 1;
     slots.forEach((s, i) => {
@@ -1043,7 +1058,9 @@ export async function make(renderer, canvas, still, opt = {}) {
     }
     return [wx, wz];
   }
-  function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } if (guests.all.length) guests.step(dt, me); draw(dt); }
+  function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } if (guests.all.length) guests.step(dt, me); if (scribe.step(dt)) stir = true;
+    for (const g of guests.all) if (g.npc) { const n = floor(g.ph / PI); if (n !== g.beat) { g.beat = n; if (hypot(g.vx, g.vz) > .3 && g.ice < .5 && !g.fall) { const s = n % 2 ? 1 : -1; print(g.x + cos(g.a) * .1 * s, g.z - sin(g.a) * .1 * s, g.a, 1.1); } } }
+    draw(dt); }
 
   let ripple = false; const mirror = ice.onBeforeRender;
   resize();
@@ -1114,6 +1131,7 @@ export async function make(renderer, canvas, still, opt = {}) {
       if (!open(...b) || riverDist(...b) < .5) return null; const w = route(...b, a); let at = a;
       for (const q of w) { const n = Math.ceil(hypot(q[0] - at[0], q[1] - at[1]) / .3); for (let i = 1; i <= n; i++) if (riverDist(at[0] + (q[0] - at[0]) * i / n, at[1] + (q[1] - at[1]) * i / n) < .3) return null; at = q; }
       return w.length && hypot(at[0] - b[0], at[1] - b[1]) < .3 ? w : null; },
+    scribe, // 눈에 쓰는 글씨
     crown: out => { person.head.getWorldPosition(out); out.y += .39; return out; }, // 내 머리 위의 자리
     guests, // 함께 걷는 사람들. 내 자리와 움직임은 here로 알린다
     here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0, d: me.fall ? me.dir : null }),

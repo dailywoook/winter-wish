@@ -23,4 +23,4 @@ https://dailywoook.github.io/winter-wish/
 - 다른 사람은 신고할 수 있고, 서로 다른 세 곳에서 신고하면 가려집니다.
 - 직접 지우려면 Supabase의 Table Editor에서 스키마를 `winter`로 바꾸고 `wishes` 표에서 행을 지우거나 `hidden`을 켭니다.
 
-들판에는 dailywook 캐릭터가 늘 있습니다. 모습은 `keeper.js`, 머무는 자리는 `wish.js`의 `HOME`, 움직임은 `walker.js`에서 고칩니다. 각자의 화면에서만 움직이며 서버에 잇지 않습니다.
+들판에는 dailywook 캐릭터가 늘 있습니다. 모습은 `keeper.js`, 들르는 자리는 `wish.js`의 `SPOTS`, 움직임과 하는 일은 `walker.js`, 눈에 쓰는 글씨는 `scribe.js`(쓰는 말은 `wish.js`의 `NOTES`)에서 고칩니다. 각자의 화면에서만 움직이며 서버에 잇지 않습니다.
