@@ -70,8 +70,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 @font-face{font-family:Pretendard;font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2-dynamic-subset/Pretendard-SemiBold.subset.88.woff2) format("woff2");unicode-range:U+B450}
 @font-face{font-family:Pretendard;font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2-dynamic-subset/Pretendard-SemiBold.subset.90.woff2) format("woff2");unicode-range:U+C18C,U+C6D0}
 @font-face{font-family:Pretendard;font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2-dynamic-subset/Pretendard-SemiBold.subset.91.woff2) format("woff2");unicode-range:U+ACE0,U+AC00,U+AE30,U+20}
-#leave{flex:1;max-width:480px;height:48px;padding:0 20px;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 14px rgba(30,18,60,.18);color:#1d1826;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
-#leave:active{background:#e9e6ee}
+#leave{flex:1;max-width:480px;height:54px;padding:0 20px;border-radius:10px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;transition:color .5s;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+#leave.day{color:#1d1826} /* 단추 뒤의 풍경이 밝을 때(wish.js의 legible) */
+#leave:active{background:rgba(255,255,255,.45)}
 :focus-visible{outline:2px solid #ffc98a;outline-offset:2px}
 #hint{position:fixed;left:50%;top:calc(var(--under) + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:10px 8px 10px 18px;border-radius:24px;display:none;align-items:center;gap:6px;white-space:nowrap;font-size:15px}
 #hint.show{display:flex}
@@ -164,32 +165,32 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=33를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=34를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=33",
-"./campfire.js":"./campfire.js?v=33",
-"./carol.js":"./carol.js?v=33",
-"./coat.js":"./coat.js?v=33",
-"./config.js":"./config.js?v=33",
-"./deer.js":"./deer.js?v=33",
-"./evening.js":"./evening.js?v=33",
-"./edge.js":"./edge.js?v=33",
-"./gaze.js":"./gaze.js?v=33",
-"./look.js":"./look.js?v=33",
-"./main.js":"./main.js?v=33",
-"./orbit.js":"./orbit.js?v=33",
-"./pace.js":"./pace.js?v=33",
-"./paint.js":"./paint.js?v=33",
-"./particles.js":"./particles.js?v=33",
-"./person.js":"./person.js?v=33",
-"./props.js":"./props.js?v=33",
-"./sound.js":"./sound.js?v=33",
-"./store.js":"./store.js?v=33",
-"./village.js":"./village.js?v=33",
-"./winter.js":"./winter.js?v=33"}}</script>
+"./animals.js":"./animals.js?v=34",
+"./campfire.js":"./campfire.js?v=34",
+"./carol.js":"./carol.js?v=34",
+"./coat.js":"./coat.js?v=34",
+"./config.js":"./config.js?v=34",
+"./deer.js":"./deer.js?v=34",
+"./evening.js":"./evening.js?v=34",
+"./edge.js":"./edge.js?v=34",
+"./gaze.js":"./gaze.js?v=34",
+"./look.js":"./look.js?v=34",
+"./main.js":"./main.js?v=34",
+"./orbit.js":"./orbit.js?v=34",
+"./pace.js":"./pace.js?v=34",
+"./paint.js":"./paint.js?v=34",
+"./particles.js":"./particles.js?v=34",
+"./person.js":"./person.js?v=34",
+"./props.js":"./props.js?v=34",
+"./sound.js":"./sound.js?v=34",
+"./store.js":"./store.js?v=34",
+"./village.js":"./village.js?v=34",
+"./winter.js":"./winter.js?v=34"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=33">
-<link rel="modulepreload" href="./winter.js?v=33">
+<link rel="modulepreload" href="./main.js?v=34">
+<link rel="modulepreload" href="./winter.js?v=34">
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
@@ -287,6 +288,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=33" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=34" onerror="lift()"></script>
 </body>
 </html>

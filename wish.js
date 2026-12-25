@@ -345,12 +345,22 @@ $('saveShot').addEventListener('click', async () => {
 // 밝은 시간에는 유리 단추를 조금 더 어둡게 해 흰 글자가 읽히게 한다
 let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v !== tint) document.documentElement.style.setProperty('--glass', tint = v); };
 const edge = makeEdge();
+// 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 장면을 그린 바로 뒤에 0.4초마다 그 자리의 색을 읽는다
+const legible = (() => {
+  const N = 12, M = 3, c = document.createElement('canvas'); c.width = N; c.height = M; const g = c.getContext('2d', { willReadFrequently: true }), lin = v => (v / 255) ** 2.2; let at = 0;
+  return () => {
+    const t = performance.now(), b = $('leave').getBoundingClientRect(), v = canvas.getBoundingClientRect(); if (t - at < 400 || !b.width || !v.width) return; at = t;
+    const k = canvas.width / v.width; g.drawImage(canvas, (b.left - v.left) * k, (b.top - v.top) * k, b.width * k, b.height * k, 0, 0, N, M);
+    const d = g.getImageData(0, 0, N, M).data; let sum = 0, n = 0; for (let y = 0; y < M; y++) for (let x = 3; x < N - 3; x++, n++) { const i = (y * N + x) * 4, over = j => lin(d[i + j] * .7 + 76.5); sum += .2126 * over(0) + .7152 * over(1) + .0722 * over(2); } // 글자가 놓인 가운데만, 흰 바탕 0.3을 얹은 색으로
+    const day = $('leave').classList.contains('day'); $('leave').classList.toggle('day', sum / n > (day ? .25 : .29));
+  };
+})();
 (async () => {
   try {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); },
+      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); legible(); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
