@@ -29,11 +29,15 @@ export function setHour(h) {
   evening.sky.setRGB(...a.sky.map((v, j) => mix(v, b.sky[j], k))); evening.fog.setRGB(...a.fog.map((v, j) => mix(v, b.fog[j], k)));
   for (const p of ['n', 'red', 'glass']) evening[p] = mix(a[p], b[p], k); evening.hour = h; reach.value = 3.4 + 4.6 * evening.n;
 }
-// 주소에 ?hour=15.5처럼 적으면 그 시각의 빛을 미리 본다
-const asked = parseFloat(new URLSearchParams(globalThis.location?.search ?? '').get('hour'));
-const clock = () => { if (isFinite(asked)) return asked; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
-let since = 0;
-export function passEvening(dt) { if ((since += dt) > 2) { since = 0; setHour(clock()); } }
+const clock = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+let since = 0, held = null, gliding = false;
+// 관리자가 고른 시각에 머문다. null이면 실제 시각으로 돌아간다. 그 사이의 하루가 잠깐 흐르듯 이어진다
+export function holdHour(h, now) { held = h; gliding = !now; if (now) setHour(h ?? clock()); }
+export function passEvening(dt) {
+  const to = held ?? clock();
+  if (gliding) { const d = ((to - evening.hour) % 24 + 36) % 24 - 12; gliding = Math.abs(d) > .01; setHour(gliding ? evening.hour + d * (1 - Math.exp(-dt * 5)) : to); return; }
+  if ((since += dt) > 2) { since = 0; setHour(to); }
+}
 setHour(clock());
 // 빛 계산을 하지 않는 눈송이와 가루도 함께 어두워지게 한다
 export function dimmer(scene, skip = []) {

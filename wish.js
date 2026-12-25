@@ -239,7 +239,7 @@ $('cardDo').addEventListener('click', async () => {
 /* ---------- 관리자 ---------- */
 // 주소 끝에 #admin을 붙이면 비밀번호를 묻는다. #admin-번호는 비밀번호를 처음 정할 때 한 번만 쓰는 주소다
 let ticket = null;
-const isAdmin = on => { admin = on; store.set('admin', on); };
+const isAdmin = on => { admin = on; store.set('admin', on); $('timeBtn').hidden = !on; if (!on) setTime(null); else if (isFinite(asked) && held == null) setTime(asked, true); };
 if (store.get('admin', false) && db.ready) db.admin().then(r => isAdmin(r === 'ok')).catch(() => {});
 function askAdmin(hash) {
   const m = /^admin(?:-([a-f0-9]{32}))?$/.exec(hash); if (!m) return;
@@ -259,6 +259,22 @@ $('adminForm').addEventListener('submit', async e => {
   } catch (e) { toast(e.why === 'slow_down' ? '여러 번 틀렸어요. 10분 뒤에 다시 해 주세요' : '지금은 확인할 수 없어요. 잠시 뒤 다시 해 주세요'); }
   go.disabled = false;
 });
+
+/* ---------- 시간 바꾸기: 관리자의 화면에서만. 새로 열면 실제 시간으로 돌아간다 ---------- */
+let day = null, held = null; // day: evening.js
+const asked = parseFloat(new URLSearchParams(location.search).get('hour')); // 주소의 ?hour=15.5도 관리자로 확인된 기기에서만 따른다
+const said = h => { const m = Math.round(h * 60) % 1440, H = m / 60 | 0; return `${H < 6 ? '새벽' : H < 12 ? '오전' : H < 18 ? '오후' : '밤'} ${H % 12 || 12}:${String(m % 60).padStart(2, '0')}`; };
+function setTime(h, now = false) {
+  if (h === held && h == null) return; held = h; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  day?.holdHour(h, now || calm); if (calm) view?.world?.()?.draw(.03); showTime();
+}
+function showTime() {
+  const d = new Date(), h = held ?? d.getHours() + d.getMinutes() / 60; $('timeNow').textContent = held == null ? `실제 시간 ${said(h)}` : said(h); $('timeBar').value = h; $('timeBar').setAttribute('aria-valuetext', said(h));
+  $('timeBtn').classList.toggle('set', held != null); for (const b of $('times').children) b.setAttribute('aria-pressed', String(b.value === '' ? held == null : held === +b.value));
+}
+$('timeBtn').addEventListener('click', () => { hideCard(); open('time'); showTime(); });
+$('times').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTime(b.value === '' ? null : +b.value); });
+$('timeBar').addEventListener('input', e => setTime(+e.target.value, true));
 
 /* ---------- 구경하기 ---------- */
 $('seeBtn').addEventListener('click', () => {
@@ -331,7 +347,7 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 const edge = makeEdge(canvas);
 (async () => {
   try {
-    const [{ start }, { makeSound }, { makeCarol }] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js')]), sound = makeSound(makeCarol);
+    const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
       onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); if (canvas.classList.contains('on')) edge.frame(); },
@@ -345,37 +361,38 @@ const edge = makeEdge(canvas);
       btn.addEventListener('click', () => { sound.set(!sound.on); show(); try { localStorage.setItem('sound', sound.on ? 'on' : 'off'); } catch {} });
       document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
     }
-    // 손가락 하나는 걷기만 한다. 두 손가락은 함께 밀면 들판을 옮기고, 비틀면 각도를 돌리고, 벌리고 오므리면 당기고 민다. 마우스는 끌어서 옮기고 오른쪽 단추로 돌린다
-    const fingers = new Map(); let from = null, dragged = 0, two = null, told = store.get('twoFingers', false);
-    const tell = () => { if (told) return; told = true; store.set('twoFingers', true); toast('화면은 두 손가락으로 옮겨요'); }; // 한 손가락으로 끌어 본 사람에게 한 번만 알려 준다
+    // 손가락 하나로 끌면 들판을 옮겨 본다. 두 손가락은 함께 밀거나 비틀면 각도를 돌리고, 벌리고 오므리면 당기고 민다. 마우스는 오른쪽 단추로 돌린다. 움직이지 않고 짧게 눌렀다 뗄 때만 그 자리로 걸어간다
+    const fingers = new Map(); let from = null, dragged = 0, two = null, pressed = 0, lifted = 0;
     const cam = () => view.world?.()?.cam, turnBy = (dx, dy, twist = 0) => view.look(twist - dx * .0062, dy * .005, 1);
-    canvas.addEventListener('pointerdown', e => {
-      fingers.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch {}
-      if (fingers.size === 1) { from = [e.clientX, e.clientY]; dragged = 0; } else { dragged = 2; two = null; }
+    // 소원 위에서 시작한 손짓도 들판에서와 똑같이 받는다
+    for (const el of [canvas, $('lamps')]) el.addEventListener('pointerdown', e => {
+      fingers.set(e.pointerId, [e.clientX, e.clientY]); if (el === canvas) try { canvas.setPointerCapture(e.pointerId); } catch {}
+      if (fingers.size === 1) { from = [e.clientX, e.clientY]; dragged = 0; pressed = performance.now(); } else { dragged = 2; two = null; }
     });
-    canvas.addEventListener('pointermove', e => {
+    addEventListener('pointermove', e => {
       const was = fingers.get(e.pointerId); if (!was) return; const now = [e.clientX, e.clientY], c = cam(); fingers.set(e.pointerId, now); if (!c) return;
       if (fingers.size >= 2) {
         const [a, b2] = [...fingers.values()], x = (a[0] + b2[0]) / 2, y = (a[1] + b2[1]) / 2, gap = Math.max(1, Math.hypot(a[0] - b2[0], a[1] - b2[1])), lean = Math.atan2(b2[1] - a[1], b2[0] - a[0]);
-        if (!two) { two = { x, y, gap, lean, x0: x, y0: y, gap0: gap, spun: 0, moving: false, turning: false, pinching: false }; return; }
+        if (!two) { two = { x, y, gap, lean, x0: x, y0: y, gap0: gap, spun: 0, turning: false, pinching: false }; return; }
         const twist = Math.atan2(Math.sin(lean - two.lean), Math.cos(lean - two.lean)); two.spun += twist;
-        // 옮기기, 돌리기, 확대는 저마다 어느 만큼 움직인 뒤에 시작한다. 확대하다가 각도가 틀어지거나, 옮기다가 돌아가지 않는다
-        if (!two.moving && Math.hypot(x - two.x0, y - two.y0) > 8) two.moving = true; else if (two.moving) c.pan(x - two.x, y - two.y);
-        if (!two.turning && Math.abs(two.spun) > .2) two.turning = true; else if (two.turning) turnBy(0, 0, twist);
+        // 조금 움직인 것만으로는 돌거나 커지지 않게 해, 확대하다가 각도가 틀어지지 않는다
+        if (!two.turning && (Math.hypot(x - two.x0, y - two.y0) > 12 || Math.abs(two.spun) > .14)) two.turning = true; else if (two.turning) turnBy(x - two.x, y - two.y, twist);
         if (!two.pinching && Math.abs(Math.log(gap / two.gap0)) > .09) two.pinching = true; else if (two.pinching) c.zoom(gap / two.gap, x, y);
         Object.assign(two, { x, y, gap, lean }); return;
       }
       if (dragged === 2) return; // 두 손가락 가운데 하나만 뗀 뒤에는 남은 손가락을 따르지 않는다
-      const mouse = e.pointerType === 'mouse', first = !dragged; if (first && Math.hypot(now[0] - from[0], now[1] - from[1]) <= (mouse ? 9 : 14)) return; dragged = 1;
-      if (!mouse) { if (Math.hypot(now[0] - from[0], now[1] - from[1]) > 40) tell(); return; } // 손가락 하나로 끈 것은 걸음으로도 옮기기로도 치지 않는다
+      const first = !dragged; if (first && Math.hypot(now[0] - from[0], now[1] - from[1]) <= 6) return; dragged = 1;
       const [dx, dy] = first ? [now[0] - from[0], now[1] - from[1]] : [now[0] - was[0], now[1] - was[1]];
       if (e.buttons & 2) turnBy(dx, dy); else c.pan(dx, dy);
     });
-    const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) two = null; if (!fingers.size && dragged) dragged = performance.now(); };
-    canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift); canvas.addEventListener('contextmenu', e => e.preventDefault());
+    const lift = e => { if (!fingers.has(e.pointerId)) return; lifted = performance.now(); fingers.delete(e.pointerId); if (fingers.size < 2) two = null; if (!fingers.size && dragged) dragged = performance.now(); };
+    addEventListener('pointerup', lift); addEventListener('pointercancel', lift); canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => { e.preventDefault(); cam()?.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); }, { passive: false });
+    const swept = () => dragged > 2 && performance.now() - dragged < 400;
+    $('lamps').addEventListener('click', e => { if (swept()) { e.stopPropagation(); e.preventDefault(); } }, true); // 끌고 난 손이 소원을 열지 않게
     canvas.addEventListener('click', e => {
-      if (dragged > 2 && performance.now() - dragged < 400) return; // 끌거나 벌렸다 뗀 손은 걸음으로 치지 않는다
+      if (swept()) return; // 끌거나 벌렸다 뗀 손은 걸음으로 치지 않는다
+      if (lifted - pressed > 450 && e.pointerType !== 'mouse') return; // 옮기려고 짚었다가 그대로 뗀 손도
       hideCard(); const w = view.world?.(); if (w) w.drop = placing ? placing.kind : false; tapped(e); view.tap(e); // 소원을 둘 때만 불빛을 내려놓는다
     });
     canvas.addEventListener('keydown', e => view.key(e));

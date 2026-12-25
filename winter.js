@@ -888,9 +888,11 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.hang(.12 * sw + .1 * min(1, speed / 2) + sin(time * 2) * .05 + .4 * flail * sin(down * 11) + .45 * arms * sin(u * 11), -.22 * spinK + .1 * wob + .25 * tilt);
     person.head.rotation.x = .04 - .6 * wx + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .36 * gaze.calm) * (1 - sit) + (.12 + .07 * run) * sw + .08 * care * step; person.head.rotation.z = -.6 * wz;
   }
+  let lit = -1;
   function draw(dt) {
     specksOn.draw(time, cen.x); dim(); scene.background.copy(evening.sky); scene.fog.color.copy(evening.fog); iu.rch.value = reach.value;
     setPose();
+    if (abs(evening.hour - lit) > .03) { lit = evening.hour; stir = true; } // 해가 움직이면 그림자도 다시 그린다
     const dark = evening.n, R = person.root, speed = hypot(me.vx, me.vz);
     const curve = new THREE.CatmullRomCurve3(scarf);
     for (let i = 0; i < BEADS; i++) { const k = i / (BEADS - 1); curve.getPoint(k, tmp); beads.setMatrixAt(i, M.makeScale(.04 + .012 * k, .045, .04 + .012 * k).setPosition(tmp)); }

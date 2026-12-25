@@ -69,7 +69,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 #hint.show{display:flex}
 #hint button{border:0;background:none;padding:8px 12px;border-radius:16px;color:var(--soft);font-size:14px}
 #lamps{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.lamp{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:22px;background:none;pointer-events:auto}
+.lamp{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:22px;background:none;pointer-events:auto;touch-action:none}
 .lamp[hidden]{display:none}
 #card{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:400px;padding:16px 18px 14px;border-radius:22px;display:none}
 #card.show{display:block}
@@ -97,6 +97,14 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 .list svg{width:22px;height:28px;flex:none;margin-top:2px}
 .list q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;quotes:none;font-size:16px;overflow-wrap:anywhere}
 .list small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+/* 시간 바꾸기: 바뀌는 풍경이 보이도록 뒤를 어둡게 하지 않는다 */
+#time{background:none}
+#times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#times button{height:46px;border:1px solid transparent;border-radius:14px;background:rgba(255,243,230,.1);font-size:15px}
+#times button[aria-pressed=true]{border-color:#ffc98a;background:rgba(255,190,120,.2);font-weight:700}
+#timeBar{display:block;width:100%;height:44px;margin:8px 0 0;accent-color:#ffb070;touch-action:pan-y}
+#timeBtn[hidden]{display:none}
+#timeBtn.set{color:#ffc98a}
 .empty{color:var(--soft);font-size:15px;padding:18px 4px}
 .link{display:flex;gap:8px;margin:12px 0 8px}
 .link input{font-size:14px}
@@ -148,32 +156,32 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=28를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=29를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=28",
-"./campfire.js":"./campfire.js?v=28",
-"./carol.js":"./carol.js?v=28",
-"./coat.js":"./coat.js?v=28",
-"./config.js":"./config.js?v=28",
-"./deer.js":"./deer.js?v=28",
-"./evening.js":"./evening.js?v=28",
-"./edge.js":"./edge.js?v=28",
-"./gaze.js":"./gaze.js?v=28",
-"./look.js":"./look.js?v=28",
-"./main.js":"./main.js?v=28",
-"./orbit.js":"./orbit.js?v=28",
-"./pace.js":"./pace.js?v=28",
-"./paint.js":"./paint.js?v=28",
-"./particles.js":"./particles.js?v=28",
-"./person.js":"./person.js?v=28",
-"./props.js":"./props.js?v=28",
-"./sound.js":"./sound.js?v=28",
-"./store.js":"./store.js?v=28",
-"./village.js":"./village.js?v=28",
-"./winter.js":"./winter.js?v=28"}}</script>
+"./animals.js":"./animals.js?v=29",
+"./campfire.js":"./campfire.js?v=29",
+"./carol.js":"./carol.js?v=29",
+"./coat.js":"./coat.js?v=29",
+"./config.js":"./config.js?v=29",
+"./deer.js":"./deer.js?v=29",
+"./evening.js":"./evening.js?v=29",
+"./edge.js":"./edge.js?v=29",
+"./gaze.js":"./gaze.js?v=29",
+"./look.js":"./look.js?v=29",
+"./main.js":"./main.js?v=29",
+"./orbit.js":"./orbit.js?v=29",
+"./pace.js":"./pace.js?v=29",
+"./paint.js":"./paint.js?v=29",
+"./particles.js":"./particles.js?v=29",
+"./person.js":"./person.js?v=29",
+"./props.js":"./props.js?v=29",
+"./sound.js":"./sound.js?v=29",
+"./store.js":"./store.js?v=29",
+"./village.js":"./village.js?v=29",
+"./winter.js":"./winter.js?v=29"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=28">
-<link rel="modulepreload" href="./winter.js?v=28">
+<link rel="modulepreload" href="./main.js?v=29">
+<link rel="modulepreload" href="./winter.js?v=29">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -182,6 +190,7 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 <header id="top">
   <div id="title" class="glass" hidden><h1 id="name"></h1><p id="tally">불빛을 불러오는 중</p></div>
   <div id="tools">
+  <button id="timeBtn" class="tool glass" type="button" aria-label="시간 바꾸기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></button>
   <button id="seeBtn" class="tool glass" type="button" aria-label="남겨진 소원 구경하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
   <button id="askBtn" class="tool glass" type="button" aria-label="친구 초대하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.3 7.6 12 13.2l7.7-5.6"/></svg></button>
   <button id="shotBtn" class="tool glass" type="button" aria-label="스토리용 장면 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg></button>
@@ -199,6 +208,13 @@ body:has(#hint.show) #lamps *{pointer-events:none}
   <button id="leave" type="button">소원 두고 가기</button>
 </nav>
 
+<section id="time" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="timeH">
+  <h2 id="timeH">시간 바꾸기</h2><p class="sub" id="timeNow" aria-live="polite"></p>
+  <div id="times"><button type="button" value="9">아침</button><button type="button" value="12.5">낮</button><button type="button" value="15.75">오후</button><button type="button" value="17.75">저녁</button><button type="button" value="22">밤</button><button type="button" value="">실제 시간</button></div>
+  <input id="timeBar" type="range" min="0" max="23.75" step=".25" aria-label="시각">
+  <p class="note">내 화면에만 적용돼요. 새로 열면 실제 시간으로 돌아와요.</p>
+  <button class="plain" type="button" data-close style="width:100%">닫기</button>
+</div></section>
 <section id="admin" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="adminH" aria-describedby="adminSub">
   <h2 id="adminH">관리자</h2><p class="sub" id="adminSub"></p>
   <form id="adminForm"><input class="unseen" type="text" name="username" autocomplete="username" value="겨울 소원 관리자" tabindex="-1" aria-hidden="true" readonly>
@@ -261,6 +277,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');document.querySelector('meta[name=theme-color]').content='#6f5a86';setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=28" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=29" onerror="lift()"></script>
 </body>
 </html>
