@@ -1,7 +1,7 @@
 // 소원 저장소: Supabase 함수를 불러 소원을 읽고, 두고, 지운다
 import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
 
-const EVERY = 30000; // 다른 사람이 둔 불빛을 다시 살피는 간격
+const EVERY = 30000, LONGEST = 60000; // 다른 사람이 둔 불빛을 다시 살피는 간격
 export const ready = !!(SUPABASE_URL && SUPABASE_KEY);
 
 // 이 기기가 둔 소원을 지울 수 있게 해 주는 표식. 저장소에는 되돌릴 수 없게 바뀐 값만 남는다
@@ -27,13 +27,13 @@ export const admin = (pass = null, ticket = null) => call('winter_admin', { p_pa
 
 // 길 하나를 지켜본다. 화면을 보고 있을 때만 다시 읽는다
 export function watch(path, got, failed) {
-  let live = true, timer = 0, busy = false;
+  let live = true, timer = 0, busy = false, last = '', wait = EVERY; // 바뀐 것이 없으면 화면을 다시 맞추지 않고, 다음에는 조금 더 있다가 살핀다
   const look = async () => {
     clearTimeout(timer); if (!live || busy) return; busy = true;
-    try { if (!document.hidden) { const r = await read(path); if (live) got(r); } } catch (e) { if (live) failed(e); }
-    busy = false; if (live) timer = setTimeout(look, EVERY);
+    try { if (!document.hidden) { const r = await read(path), now = JSON.stringify(r); wait = now === last ? Math.min(LONGEST, wait * 1.4) : EVERY; if (live && now !== last) { got(r); last = now; } } } catch (e) { if (live) failed(e); }
+    busy = false; if (live) timer = setTimeout(look, wait);
   };
-  const back = () => { if (!document.hidden) look(); };
+  const back = () => { if (!document.hidden) { wait = EVERY; look(); } };
   document.addEventListener('visibilitychange', back); look();
   return () => { live = false; clearTimeout(timer); document.removeEventListener('visibilitychange', back); };
 }

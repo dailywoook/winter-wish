@@ -13,18 +13,33 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://vgkmoxogtehhzrncoaej.supabase.co" crossorigin>
+<link rel="modulepreload" href="./app.js?v=39">
+<link id="gowun" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" media="print">
+<script>
+// 글꼴 목록을 기다리느라 장면 준비가 늦어지지 않게 한다. 가림막은 글꼴까지 온 뒤에 걷는다(wish.js의 unveil)
+self.letters=new Promise(done=>{const l=document.getElementById('gowun');l.onload=()=>{l.media='all';done()};l.onerror=done});
+// 브라우저는 이 파일을 10분쯤 기억한다. 새 판이 올라와 있으면 까만 로딩 화면일 때, 또는 오래 떠났다 돌아왔을 때 한 번만 새로 읽는다. 쓰던 글이 있거나 창이 열려 있으면 그대로 둔다
+self.writing=()=>!!(document.querySelector('.sheet.show')||document.getElementById('wishText')?.value); // 창이 열려 있거나 쓰던 글이 있다
+{const version=t=>+(/app\.js\?v=(\d+)/.exec(t)||[])[1]||0,here=version(document.querySelector('link[rel=modulepreload]').href);let touched=false,left=0;
+addEventListener('pointerdown',()=>{touched=true},{capture:true,once:true});
+const look=async back=>{try{const live=version(await(await fetch(location.href.split('#')[0],{cache:'no-cache'})).text());
+if(live<=here||sessionStorage.getItem('fresh')===String(live))return;
+if(writing()||!back&&(touched||document.getElementById('veil')?.className==='off'))return;
+sessionStorage.setItem('fresh',live);location.reload()}catch{}};
+look(false);document.addEventListener('visibilitychange',()=>{if(document.hidden)left=Date.now();else if(left&&Date.now()-left>6e5)look(true)})}
+</script>
 <script>
 // 맨 위와 맨 아래 띠의 색. 위는 풍경 맨 위보다 조금 깊은 하늘색, 아래는 조금 깊은 눈밭 색을 시각마다 정해 둔다(시각표는 evening.js의 HOURS와 같다). Safari가 처음 읽을 때부터 맞도록 여기서 바로 칠한다
 // 어두운 모드의 Safari는 밝은 색(밝기 127 초과)을 제멋대로 어둡게 바꾸므로 그보다 어둡게 둔다
 {const root=document.documentElement,N=[8,11,46,18,26,74],M=[86,116,184,104,106,172],D=[92,130,196,96,118,184],A=[178,72,70,186,84,80],E=[58,46,116,98,80,146],
 tone=[[0,N],[5.8,N],[7,[68,68,132,78,76,140]],[8,M],[10,M],[11.5,D],[14,D],[15.2,A],[16.3,A],[17.3,E],[18.2,E],[19.2,[36,27,72,56,40,92]],[20.4,N],[24,N]];
-// open은 장면이 밝아진 정도(0은 검은 로딩 화면, 1은 다 밝아진 뒤). 띠도 로딩 화면과 똑같이 검은색에서 제 색으로 밝아진다
-// Safari는 고정된 요소가 새로 생기거나 없어질 때만 띠의 색을 다시 읽으므로, 색이 바뀔 때마다 띠를 새것으로 바꿔 끼운다
-let c=[],open=0;const rgb=(from,k=1)=>'rgb('+c.slice(from,from+3).map(v=>Math.round(v*k))+')',set=(k,v)=>root.style.setProperty(k,v);
-const dress=()=>{const top=rgb(0,open);set('--top',top);set('--foot',rgb(3,open));document.querySelector('meta[name=theme-color]').content=top;if(root.classList.contains('band'))for(const id of ['edge','sill']){const old=document.getElementById(id);old?.replaceWith(old.cloneNode())}};
-self.paintBand=h=>{let i=0;while(i<tone.length-2&&tone[i+1][0]<=h)i++;const [s,a]=tone[i],[e,b]=tone[i+1],x=Math.min(1,(h-s)/(e-s)),k=x*x*(3-2*x);c=a.map((v,j)=>Math.round(v+(b[j]-v)*k));set('--sky',rgb(0));set('--floor',rgb(3));dress()};
-self.openBand=k=>{open=k;dress()};
+// Safari는 고정된 요소가 새로 생기거나 없어질 때만 띠의 색을 다시 읽고, 그때마다 0.1초 동안 색을 바꾼다. 여러 번 바꾸면 경계가 깜빡이므로, 불러오는 동안에는 검은 띠(#lid, #heel)로 덮어 두었다가 화면이 밝아지는 도중에 딱 한 번 치운다
+let c=[];const rgb=from=>'rgb('+c.slice(from,from+3)+')',set=(k,v)=>root.style.setProperty(k,v);
+self.paintBand=h=>{let i=0;while(i<tone.length-2&&tone[i+1][0]<=h)i++;const [s,a]=tone[i],[e,b]=tone[i+1],x=Math.min(1,(h-s)/(e-s)),k=x*x*(3-2*x),was=c.join();c=a.map((v,j)=>Math.round(v+(b[j]-v)*k));if(c.join()===was)return;
+set('--sky',rgb(0));set('--floor',rgb(3));if(!root.classList.contains('open'))return;document.querySelector('meta[name=theme-color]').content=rgb(0);
+if(root.classList.contains('band'))for(const id of ['edge','sill']){const old=document.getElementById(id);old?.replaceWith(old.cloneNode())}};
+self.openBand=()=>{if(root.classList.contains('open'))return;root.classList.add('open');document.querySelector('meta[name=theme-color]').content=rgb(0);for(const id of ['lid','heel'])document.getElementById(id)?.remove();setTimeout(()=>{for(const id of ['dusk','dim'])document.getElementById(id)?.remove()},400)};
 const d=new Date();paintBand(d.getHours()+d.getMinutes()/60);
 if(CSS.supports('-webkit-touch-callout','none')&&!navigator.standalone||/[?&]edge=band/.test(location.search))root.classList.add('band')}
 </script>
@@ -40,21 +55,26 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #shotImg{-webkit-touch-callout:default}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;opacity:0}
 canvas.on{opacity:1}
-/* 아이폰 맨 위와 맨 아래 띠(edge.js). 풍경과 창이 모두 띠와 같은 색(--sky, --floor)에서 번져 나온다. 불러오는 동안에는 띠(--top, --foot)도 검고, 가림막이 걷히는 만큼 함께 밝아진다. 양 끝의 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다. 맨 아래에 이것이 없으면 가림막의 검은색이 주소창 뒤에 남는다 */
-#edge,#haze,#sill,#drift{display:none;position:fixed;left:0;right:0}
-#edge,#haze{top:0}
-#sill,#drift{bottom:0}
-.band #edge,.band #haze,.band #sill,.band #drift{display:block}
-#sill{height:12px;z-index:10;background-color:var(--foot)}
-#edge{height:12px;z-index:10;background-color:var(--top)}
-#haze,.band .sheet::before{height:190px;pointer-events:none;background:var(--sky);-webkit-mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent);mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent)}
+/* 아이폰 맨 위와 맨 아래 띠(edge.js). 풍경과 창이 모두 띠와 같은 색(--sky, --floor)에서 번져 나온다. 양 끝의 12px은 언제나 가장 위에 놓인 단색이라 Safari가 그 색을 띠에 쓴다. 불러오는 동안에는 검은 단색(#lid, #heel)과 검은 번짐(#dusk, #dim)이 그 위를 덮고, 화면이 밝아지는 도중에 한 번에 걷힌다 */
+#edge,#haze,#sill,#drift,#lid,#heel,#dusk,#dim{display:none;position:fixed;left:0;right:0}
+#edge,#haze,#lid,#dusk{top:0}
+#sill,#drift,#heel,#dim{bottom:0}
+.band :is(#edge,#haze,#sill,#drift,#lid,#heel,#dusk,#dim){display:block}
+#lid,#heel{height:12px;z-index:11;background-color:#000}
+#dusk,#dim{position:absolute;z-index:8;transition:opacity .12s linear}
+.open :is(#dusk,#dim){opacity:0}
+#sill{height:12px;z-index:10;background-color:var(--floor)}
+#edge{height:12px;z-index:10;background-color:var(--sky)}
+#haze,#dusk,.band .sheet::before{height:190px;pointer-events:none;background:var(--sky);-webkit-mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent);mask:linear-gradient(#000 12px,rgba(0,0,0,.86) 34px,rgba(0,0,0,.58) 72px,rgba(0,0,0,.26) 118px,rgba(0,0,0,.08) 156px,transparent)}
 .band .sheet::before{content:"";position:absolute;left:0;right:0;top:0}
-#drift,.band .sheet::after{height:150px;pointer-events:none;background:var(--floor);-webkit-mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent);mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent)}
+#drift,#dim,.band .sheet::after{height:150px;pointer-events:none;background:var(--floor);-webkit-mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent);mask:linear-gradient(to top,#000 12px,rgba(0,0,0,.84) 30px,rgba(0,0,0,.52) 58px,rgba(0,0,0,.22) 92px,rgba(0,0,0,.07) 122px,transparent)}
 .band .sheet::after{content:"";position:absolute;left:0;right:0;bottom:0}
 .band .sheet::after{z-index:-1}
 .band #write::after{bottom:auto;top:calc(var(--full,100%) - var(--top,0px) - 150px)} /* 자판이 올라와도 화면 맨 아래에 머문다 */
 .band #write::before{top:calc(var(--top,0px)*-1)}
-html.band,.band body,.band body.lit{background:var(--top)}
+#dusk,#dim{background:#000}
+html.band.open,.band.open body,.band.open body.lit{background:var(--sky)}
+html.band:not(.open) body.lit{background:#000}
 #veil{position:fixed;inset:0;z-index:9;overflow:hidden;background:#000;transition:opacity 2.8s cubic-bezier(.45,0,.25,1)}
 #veil.off{opacity:0;pointer-events:none}
 /* 불러오는 동안 내리는 눈. 눈송이마다 방향, 빠르기, 크기가 다르다(값은 아래 veil 옆의 스크립트가 고른다). 장면을 준비하느라 바빠도 끊기지 않게 transform과 translate만 움직인다 */
@@ -181,39 +201,18 @@ body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=38를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=38",
-"./campfire.js":"./campfire.js?v=38",
-"./carol.js":"./carol.js?v=38",
-"./coat.js":"./coat.js?v=38",
-"./config.js":"./config.js?v=38",
-"./deer.js":"./deer.js?v=38",
-"./evening.js":"./evening.js?v=38",
-"./edge.js":"./edge.js?v=38",
-"./gaze.js":"./gaze.js?v=38",
-"./look.js":"./look.js?v=38",
-"./main.js":"./main.js?v=38",
-"./orbit.js":"./orbit.js?v=38",
-"./pace.js":"./pace.js?v=38",
-"./paint.js":"./paint.js?v=38",
-"./particles.js":"./particles.js?v=38",
-"./person.js":"./person.js?v=38",
-"./props.js":"./props.js?v=38",
-"./sound.js":"./sound.js?v=38",
-"./store.js":"./store.js?v=38",
-"./village.js":"./village.js?v=38",
-"./winter.js":"./winter.js?v=38"}}</script>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=38">
-<link rel="modulepreload" href="./winter.js?v=38">
+<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=39를 모두 바꾼다 -->
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
 <div id="sill" aria-hidden="true"></div>
+<div id="lid" aria-hidden="true"></div>
+<div id="heel" aria-hidden="true"></div>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
 <div id="haze" aria-hidden="true"></div>
 <div id="drift" aria-hidden="true"></div>
+<div id="dusk" aria-hidden="true"></div>
+<div id="dim" aria-hidden="true"></div>
 <div id="lamps"></div>
 
 <header id="top">
@@ -304,10 +303,10 @@ body:has(#hint.show) #lamps *{pointer-events:none}
     for(const c in q)f.style.setProperty('--'+c,q[c]);v.append(f)} }
 // 가림막을 걷는다. 파일을 못 읽었거나 너무 오래 걸리면 준비된 만큼이라도 보여 준다
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');
-  let at=0;const follow=t=>{if(!v.isConnected)return;if(t-at>70){at=t;openBand(1-getComputedStyle(v).opacity)}requestAnimationFrame(follow)};requestAnimationFrame(follow);
-  setTimeout(()=>{v.remove();openBand(1)},3000)}
+  setTimeout(openBand,1300); // 가림막이 반쯤 걷혀 화면이 가장 빠르게 밝아지는 때
+  setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=38" onerror="lift()"></script>
+<script type="module" src="./app.js?v=39" onerror="lift()"></script>
 </body>
 </html>

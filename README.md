@@ -4,7 +4,8 @@
 
 https://dailywoook.github.io/winter-wish/
 
-- 빌드 과정이 없습니다. `main` 브랜치에 올린 파일이 GitHub Pages에 그대로 올라갑니다.
+- `main` 브랜치에 올린 파일이 GitHub Pages에 그대로 올라갑니다. 화면은 여러 파일을 하나로 묶은 `app.js`만 읽습니다.
+- 다른 `.js` 파일을 고친 뒤에는 `tools/build.sh 다음숫자`를 실행해 `app.js`와 `index.html`의 `v=숫자`를 새로 만들고 함께 올립니다. Node.js가 필요합니다.
 - 장면은 `winter.js`, 화면과 소원 쓰기는 `wish.js`, 저장소 연결은 `store.js`에 있습니다.
 - 소원은 Supabase에 저장됩니다. 주소와 공개 키는 `config.js`, 표와 규칙은 `db/schema.sql`에 있습니다. 비밀 키와 데이터베이스 비밀번호는 이 저장소에 넣지 않습니다.
 

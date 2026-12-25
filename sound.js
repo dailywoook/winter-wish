@@ -1,18 +1,19 @@
 // 소리: 녹음한 파일 없이 그때그때 만든다. 첫 손길 뒤에 켜지고, 화면을 떠나면 멈춘다
 const { min, max, random, sin, exp, PI } = Math, between = (a, b) => a + (b - a) * random();
-const LOUD = .55;
+const LOUD = .95; // 휴대폰 스피커에서도 들리게
 
 export function makeSound(makeMusic) { // makeMusic: 바탕에 깔 음악(없어도 된다)
   const Audio = window.AudioContext || window.webkitAudioContext; if (!Audio) return null;
-  let ctx = null, music = null, on = true, limit, out, wet, noise, wind, gust, hiss, river, brook, glide, air, count = null, time = 0, drop = 1, blaze, snap = 0, was = '';
+  let ctx = null, music = null, on = true, limit, out, wet, noise, wind, gust, hiss, river, brook, glide, air, count = null, time = 0, drop = 1, blaze, snap = 0, was = '', since = -1e9, seen = 0, clock = -1, asked = 0, fails = 0;
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   const filter = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
   const hum = (buffer, to, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, random() * 3); return s; };
   const ease = (p, v, t = .3) => p.setTargetAtTime(v, ctx.currentTime, t);
 
   function build() {
-    ctx = new Audio({ latencyHint: 'interactive' });
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* 지원하지 않는 기기 */ } // 듣던 음악을 끊지 않는다
+    // 아이폰은 이 말이 없거나 'ambient'이면 무음 스위치가 켜져 있을 때 소리를 내지 않는다. 대신 다른 앱에서 듣던 음악은 멈춘다
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 지원하지 않는 기기 */ }
+    ctx = new Audio({ latencyHint: 'interactive' }); ctx.resume().catch(() => {}); // 무거운 준비보다 먼저, 손길이 닿은 바로 그때 켠다
     limit = ctx.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 5; limit.connect(ctx.destination);
     out = gain(0, limit);
     // 거친 소리와 부드러운 소리의 바탕. 이음매가 들리지 않게 끝과 처음을 겹친다
@@ -54,8 +55,18 @@ export function makeSound(makeMusic) { // makeMusic: 바탕에 깔 음악(없어
     ice(k, pan) { puff({ soft: 1, f: 480, to: 300, q: 1, v: .7 * k, up: .03, len: .17, pan }); grains(16, .24, .36 * k, 1300, 3400, pan); puff({ f: 3400, to: 5200, q: 1.4, v: .07 * k, up: .06, len: .26, at: .04, pan }); },
   };
   const api = {
-    get on() { return on; }, get ready() { return !!ctx && ctx.state === 'running'; }, get context() { return ctx; }, get tap() { return limit; },
-    wake() { if (!on || document.hidden) return; if (!ctx) build(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); ease(out.gain, LOUD, .8); },
+    get on() { return on; }, get ready() { return !!ctx && ctx.state === 'running'; }, get state() { return ctx ? ctx.state : 'none'; }, get context() { return ctx; }, get tap() { return limit; },
+    // 손길이 닿을 때마다 부른다. 전화나 다른 앱 때문에 멈췄던 소리도 여기서 다시 켠다
+    wake() {
+      if (!on || document.hidden) return;
+      if (ctx && ctx.state !== 'running' && performance.now() - asked > 1500 && ++fails > 2) { ctx.close().catch(() => {}); ctx = null; } // 여러 번 눌러도 켜지지 않으면 새로 만든다
+      if (!ctx) { build(); since = performance.now(); fails = 0; } if (ctx.state === 'running') fails = 0; asked = performance.now();
+      const now = performance.now(), dead = ctx.state === 'running' && now - seen > 800 && ctx.currentTime === clock; // 켜져 있다면서 시계가 멈춘 때
+      if (now - seen > 800) { seen = now; clock = ctx.currentTime; }
+      if (dead) ctx.suspend().catch(() => {}); if (dead || ctx.state !== 'running') ctx.resume().catch(() => {});
+      ease(out.gain, LOUD, .8);
+    },
+    get fresh() { return performance.now() - since < 1500; }, // 방금 처음 켜졌다
     set(v) { on = v; if (v) return api.wake(); if (ctx) { ease(out.gain, 0, .08); setTimeout(() => { if (!on) ctx.suspend().catch(() => {}); }, 500); } },
     hide(h) { if (!ctx) return; if (h) ctx.suspend().catch(() => {}); else api.wake(); },
     frame(dt, ear, season) {

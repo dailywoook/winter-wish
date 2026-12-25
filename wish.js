@@ -36,7 +36,7 @@ document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e =
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hideCard(); stopPlacing(); } });
 
 /* ---------- 상태 ---------- */
-let view = null;
+let view = null, drew = true;
 let path = { id: PLAZA, name: '' }; // 지금 보고 있는 길. 예전에 만든 친구 길(p-로 시작하는 주소)도 계속 열린다
 let invited = false; // 초대 링크로 들어와 아직 소원 쓰기나 들판을 누르지 않았다
 let wishes = []; // {id, path, text, kind, x, z, at, local?}
@@ -82,7 +82,7 @@ function place() {
     const off = v3.z > 1 || Math.abs(v3.x) > 1.05 || Math.abs(v3.y) > 1.05; el.hidden = off; if (off) continue;
     const s = Math.max(1, Math.min(2.4, 33 / cam.position.distanceTo(v3.set(w.x, w.y + w.up, w.z)) * H / (2 * 33 * Math.tan(cam.fov * Math.PI / 360)) * .62 / 44)); // 당겨 보면 누를 자리도 커진다
     v3.set(w.x, w.y + .24 + w.up, w.z).project(cam);
-    el.style.transform = `translate(${((v3.x + 1) / 2 * W).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) scale(${s.toFixed(2)})`;
+    const to = `translate(${((v3.x + 1) / 2 * W).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) scale(${s.toFixed(2)})`; if (el.at !== to) el.style.transform = el.at = to;
   }
 }
 
@@ -105,7 +105,7 @@ const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimatio
 async function unveil(world) {
   if (world) {
     world.shut = true;
-    await Promise.all([upTo(firstList, 2500), upTo(document.fonts.ready, 1500), upTo(frames(12), 3000)]); // 처음 몇 장은 느리게 그려지니 가린 채로 넘긴다
+    await Promise.all([upTo(firstList, 2500), upTo(Promise.resolve(self.letters).then(() => document.fonts.ready), 1500), upTo(frames(12), 3000)]); // 처음 몇 장은 느리게 그려지니 가린 채로 넘긴다
     world.shut = false;
   }
   self.lift?.();
@@ -365,15 +365,17 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); legible(view?.world?.()); },
+      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); legible(view?.world?.()); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
     if (!sound) btn.remove(); else {
       const show = () => btn.setAttribute('aria-pressed', sound.on);
-      try { if (localStorage.getItem('sound') === 'off') sound.set(false); } catch {} show();
-      for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, () => sound.wake(), { capture: true, passive: true });
-      btn.addEventListener('click', () => { sound.set(!sound.on); show(); try { localStorage.setItem('sound', sound.on ? 'on' : 'off'); } catch {} });
+      try { if (localStorage.getItem('sound2') === 'off') sound.set(false); } catch {} show();
+      for (const n of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(n, () => sound.wake(), { capture: true, passive: true });
+      btn.addEventListener('click', () => { sound.set(sound.on && sound.fresh || !sound.on); // 첫 손길이 이 단추이면 끄지 않고 켠다
+        show(); try { localStorage.setItem('sound2', sound.on ? 'on' : 'off'); } catch {}
+        toast(sound.on ? '소리를 켰어요' : '소리를 껐어요'); if (sound.on) setTimeout(() => { if (sound.on && !sound.ready && !document.hidden) toast(`소리를 켜지 못했어요 (${sound.state})`); }, 2500); });
       document.addEventListener('visibilitychange', () => sound.hide(document.hidden));
     }
     // 손가락 하나로 끌면 들판을 옮겨 본다. 두 손가락은 함께 밀거나 비틀면 각도를 돌리고, 벌리고 오므리면 당기고 민다. 마우스는 오른쪽 단추로 돌린다. 움직이지 않고 짧게 눌렀다 뗄 때만 그 자리로 걸어간다
@@ -411,7 +413,16 @@ const legible = (() => {
       hideCard(); const w = view.world?.(); if (w) w.drop = placing ? placing.kind : false; tapped(e); view.tap(e); // 소원을 둘 때만 불빛을 내려놓는다
     });
     canvas.addEventListener('keydown', e => view.key(e));
-    const loop = () => { requestAnimationFrame(loop); place(); watch(); };
+    // 휴대폰은 메모리가 모자라면 그림 장치를 거두어 간다. 미리 그려 둔 무늬까지 사라지므로 처음부터 다시 연다. 쓰던 글이 있으면 다 쓸 때까지 기다린다
+    canvas.addEventListener('webglcontextlost', () => {
+      const again = () => {
+        if (document.hidden || self.writing()) return; clearInterval(timer);
+        try { if (Date.now() - (+sessionStorage.getItem('renewed') || 0) < 60000) return; sessionStorage.setItem('renewed', Date.now()); } catch { return; } // 거듭 실패하면 되풀이하지 않는다
+        location.reload();
+      }, timer = setInterval(again, 1000);
+    });
+    // 장면은 1초에 서른 장쯤 그린다. 불빛을 누르는 자리도 새로 그린 때에만 옮긴다(움직임을 줄인 기기에서는 장면이 저절로 그려지지 않으므로 늘 살핀다)
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'), loop = () => { requestAnimationFrame(loop); if (!drew && !calm.matches) return; drew = false; place(); watch(); };
     requestAnimationFrame(loop);
   } catch (e) { console.error(e); canvas.remove(); unveil(); } // WebGL이 안 되면 정지 그림 위에 불빛 목록만 쓴다
 })();
