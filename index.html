@@ -111,7 +111,8 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 #shutLetter svg{display:block;width:26px;height:26px}
 #shutLetter:active{opacity:.6}
 #shutLetter:focus-visible{outline-color:#4a2a1c;outline-offset:-4px}
-#write textarea{display:block;height:170px;margin-top:54px;padding:0 2px;border:0;border-radius:0;color:var(--ink);caret-color:var(--ink);font-size:19px;line-height:34px;background:linear-gradient(transparent 32px,rgba(23,18,13,.42) 32px 33px,transparent 33px) 0 0/100% 34px local;overscroll-behavior:contain;scrollbar-width:none}
+/* 우표 아래와 첫 줄 사이는 18px */
+#write textarea{display:block;height:170px;margin-top:78px;padding:0 2px;border:0;border-radius:0;color:var(--ink);caret-color:var(--ink);font-size:19px;line-height:34px;background:linear-gradient(transparent 32px,rgba(23,18,13,.42) 32px 33px,transparent 33px) 0 0/100% 34px local;overscroll-behavior:contain;scrollbar-width:none}
 #write textarea:focus{outline:0;background:linear-gradient(transparent 32px,rgba(23,18,13,.85) 32px 33px,transparent 33px) 0 0/100% 34px local;overscroll-behavior:contain;scrollbar-width:none}
 #write .count{height:18px;color:var(--soft);margin:5px 2px 0;visibility:hidden}
 #write .count.near{visibility:visible}
@@ -126,7 +127,7 @@ body:has(#write.show) #bar{visibility:hidden}
 #send:active{background:rgba(255,255,255,.16)}
 #send:focus-visible{outline:2px solid #fff;outline-offset:3px}
 /* 자판이 올라와도 편지지의 높이는 그대로 둔다. 자리가 모자라면 단추를 바짝 붙이고, 그래도 모자라면 글줄과 단추가 보이도록 편지지를 위로 올린다. 가로로 눕힌 휴대폰처럼 아주 낮을 때만 줄 수를 줄인다 */
-@container(max-height:371px){#write>div{margin-bottom:54px}#send{top:calc(100% + 6px);height:44px}}
+@container(max-height:395px){#write>div{margin-bottom:54px}#write textarea{margin-top:clamp(54px,100cqh - 292px,78px)}#send{top:calc(100% + 6px);height:44px}}
 @container(max-height:350px){#write>div{align-self:flex-end}}
 @container(max-height:239px){#write>div{padding:12px 20px 8px}#write textarea{height:102px;margin-top:0;width:calc(100% - 58px)}#write .count{margin:0 2px}#stamp{display:none}#shutLetter{right:8px;top:4px}}
 @container(max-height:195px){#write textarea{height:68px}#send{height:40px}}
@@ -139,30 +140,30 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=19를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=20를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=19",
-"./carol.js":"./carol.js?v=19",
-"./coat.js":"./coat.js?v=19",
-"./config.js":"./config.js?v=19",
-"./deer.js":"./deer.js?v=19",
-"./evening.js":"./evening.js?v=19",
-"./gaze.js":"./gaze.js?v=19",
-"./look.js":"./look.js?v=19",
-"./main.js":"./main.js?v=19",
-"./orbit.js":"./orbit.js?v=19",
-"./pace.js":"./pace.js?v=19",
-"./paint.js":"./paint.js?v=19",
-"./particles.js":"./particles.js?v=19",
-"./person.js":"./person.js?v=19",
-"./props.js":"./props.js?v=19",
-"./sound.js":"./sound.js?v=19",
-"./store.js":"./store.js?v=19",
-"./village.js":"./village.js?v=19",
-"./winter.js":"./winter.js?v=19"}}</script>
+"./animals.js":"./animals.js?v=20",
+"./carol.js":"./carol.js?v=20",
+"./coat.js":"./coat.js?v=20",
+"./config.js":"./config.js?v=20",
+"./deer.js":"./deer.js?v=20",
+"./evening.js":"./evening.js?v=20",
+"./gaze.js":"./gaze.js?v=20",
+"./look.js":"./look.js?v=20",
+"./main.js":"./main.js?v=20",
+"./orbit.js":"./orbit.js?v=20",
+"./pace.js":"./pace.js?v=20",
+"./paint.js":"./paint.js?v=20",
+"./particles.js":"./particles.js?v=20",
+"./person.js":"./person.js?v=20",
+"./props.js":"./props.js?v=20",
+"./sound.js":"./sound.js?v=20",
+"./store.js":"./store.js?v=20",
+"./village.js":"./village.js?v=20",
+"./winter.js":"./winter.js?v=20"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=19">
-<link rel="modulepreload" href="./winter.js?v=19">
+<link rel="modulepreload" href="./main.js?v=20">
+<link rel="modulepreload" href="./winter.js?v=20">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -252,6 +253,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';setTimeout(()=>v.remove(),2200)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=19" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=20" onerror="lift()"></script>
 </body>
 </html>
