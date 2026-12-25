@@ -16,6 +16,7 @@ import { makeGaze } from './gaze.js';
 import { FIRE, HEARTH, makeCampfire } from './campfire.js';
 import { among, makeParticles } from './particles.js';
 import { facing, makeRig } from './orbit.js';
+import { GUESTS, makeGuests } from './guests.js';
 
 const { sin, cos, abs, min, max, PI, hypot, exp, floor, sqrt, atan2 } = Math;
 const V3 = THREE.Vector3;
@@ -84,7 +85,7 @@ const lamps = { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, 
 
 const FULL_QUAD = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 // 붓 자국 무늬. 사물 표면에 붙어 있다
-const BK = { value: 1.3 * BRUSH.look }, DABS = { value: null }, OWN = { value: new THREE.Matrix4() }, DEER = Array.from({ length: 10 }, () => ({ value: new THREE.Matrix4() })); // 사슴마다 붓 자국을 몸에 묶어 둔다
+const BK = { value: 1.3 * BRUSH.look }, DABS = { value: null }, OWN = { value: new THREE.Matrix4() }, DEER = Array.from({ length: 10 + GUESTS }, () => ({ value: new THREE.Matrix4() })); // 사슴마다 붓 자국을 몸에 묶어 둔다
 const DAB = `uniform float bk;uniform sampler2D dabs;
 vec4 dab(vec2 p,float an){float x=cos(an),y=sin(an);return texture2D(dabs,vec2(p.x*x+p.y*y,p.y*x-p.x*y)/16.);}
 vec2 face(vec3 p,vec3 n){n=abs(n);return n.y>max(n.x,n.z)?p.xz:n.x>n.z?p.zy+7.:p.xy+13.;}
@@ -842,6 +843,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     }
     if (onIce) me.ax = me.az = 0;
     me.wasIce = onIce;
+    if (me.face != null) { if (me.fall && me.fall < .4) me.a += wrap(me.face - me.a) * min(1, dt * 14); else me.face = null; } // 부딪힌 쪽을 보며 뒤로 주저앉는다
     if (me.fall) { me.fall += dt; if (me.fall > MOVE.fall) me.fall = 0; }
     if (me.spinV) {
       me.spinT += dt / 1.4;
@@ -894,7 +896,8 @@ export async function make(renderer, canvas, still, opt = {}) {
 
   const KNOT = new V3(0, 1.29, -.115), toBody = new THREE.Matrix4();
   const look = { x: START[0], z: START[1] }, cen = { x: START[0], z: START[1] }, view = { px: 0, pz: 0, zoom: 1 }, aim = makeRig(.34, 1.2);
-  function setPose() {
+  // 주인공과 함께 걷는 사람들이 같은 몸짓을 쓴다
+  function poseOf(person, me, gaze) {
     const speed = hypot(me.vx, me.vz), down = me.fall, k = me.ice, run = me.runK, go = min(1, speed / .5) * (1 - k) * (down ? 0 : 1), sw = sin(me.ph) * go, spinK = me.spinV ? sin(min(1, me.spinT) * PI) ** .5 : 0;
     const R = person.root, c = giving(me.give), b = gaze.breath * gaze.calm;
     // 넘어짐: 뒤로 휘청이며 팔을 들고, 엉덩방아를 찧은 채 미끄러지다가, 두 손을 짚고 일어선다
@@ -926,6 +929,8 @@ export async function make(renderer, canvas, still, opt = {}) {
     person.hang(.12 * sw + .1 * min(1, speed / 2) + sin(time * 2) * .05 + .4 * flail * sin(down * 11) + .45 * arms * sin(u * 11), -.22 * spinK + .1 * wob + .25 * tilt);
     person.head.rotation.x = .04 - .6 * wx + .14 * c + gaze.pitch - .02 * b + .25 * sit - .2 * flail + .16 * back - .2 * fore; person.head.rotation.y = gaze.yaw * (1 - .36 * gaze.calm) * (1 - sit) + (.12 + .07 * run) * sw + .08 * care * step; person.head.rotation.z = -.6 * wz;
   }
+  const setPose = () => poseOf(person, me, gaze);
+  const guests = makeGuests({ scene, paint, glow, owns: DEER.slice(10), tag: 12, pose: poseOf, surface, field: FIELD, icy: (x, z) => riverDist(x, z) < -.1, MOVE });
   let lit = -1;
   function draw(dt) {
     specksOn.draw(time, cen.x); dim(); scene.background.copy(evening.sky); scene.fog.color.copy(evening.fog); iu.rch.value = reach.value;
@@ -959,6 +964,7 @@ export async function make(renderer, canvas, still, opt = {}) {
     if (!wave) WAVEK.value = 0; iu.wk.value = WAVEK.value;
     for (const k in things) things[k].done(count[k]); aura.count = wishes.length; aura.visible = wishes.length > 0; aura.instanceMatrix.needsUpdate = true;
     for (const d of herd) { d.root.visible = hypot(d.x - cen.x, d.z - cen.z) < 9 + tall / view.zoom * (.6 + .5 * camera.aspect) || photo || intro > 0; d.draw(time, dark); }
+    if (guests.all.length) guests.draw(time, dark, g => hypot(g.x - cen.x, g.z - cen.z) < 9 + tall / view.zoom * (.6 + .5 * camera.aspect) || photo || intro > 0);
     for (let i = 1; i < LAMPS; i++) lamps.value[i].w = 0;
     const far = w => hypot(w.x - cen.x, w.z - cen.z) - (slots.some(s => s.w === w) ? 1 : 0), near = [...wishes].sort((a, b) => far(a) - far(b)).slice(0, SLOTS), wait = near.filter(w => !slots.some(s => s.w === w)), f = dt ? min(1, dt * 1.6) : 1;
     slots.forEach((s, i) => {
@@ -991,13 +997,22 @@ export async function make(renderer, canvas, still, opt = {}) {
       for (let i = 0; i < 2; i++) { const [l, h] = far[i]; lamps.value[SLOTS + 2 + i].set(h.lamp.x, h.lamp.y, h.lamp.z, (h === fire ? 1.5 * fire.power : 1.5) * (1 + .5 * dark) * smooth(15, 9, l) * (i ? smooth(0, 2.5, far[2][0] - l) : 1) * (1 + .04 * sin(time * 3.3 + i * 2)) + 1e-4); } }
     ripple = !ripple; // 얼음에 비친 모습은 두 장에 한 번 새로 그린다
     ice.onBeforeRender = fresh || ripple || !dt ? mirror : () => {};
-    moving = speed > .015 || me.spinV || me.give || me.fall || me.skid || herd.some(d => d.busy && hypot(d.x - cen.x, d.z - cen.z) < 14);
+    moving = speed > .015 || me.spinV || me.give || me.fall || me.skid || guests.busy || herd.some(d => d.busy && hypot(d.x - cen.x, d.z - cen.z) < 14);
     // 휴대폰에서는 그림자를 두 장에 한 번, 얼음에 비친 모습과 번갈아 그려 한 장에 일이 몰리지 않게 한다
     stir ||= moving; const cast = fresh || !dt || stir && (QUALITY[level].shade < 2 || !ripple); renderer.shadowMap.needsUpdate = cast; if (cast) stir = false; const first = fresh; fresh = false; OWN.value.copy(R.matrixWorld).invert();
     renderer.setRenderTarget(target); renderer.render(scene, camera);
     brush(dt, first);
   }
-  function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } draw(dt); }
+  // 사람끼리 부딪히면 둘 다 뒤로 밀리며 엉덩방아를 찧는다. 한 번 넘어진 뒤에는 한동안 부딪히지 않는다
+  let onBump = null, safe = performance.now() + 5000;
+  function tumble(g, wait, late) {
+    const dx = me.x - g.x, dz = me.z - g.z, l = hypot(dx, dz), ux = l > .01 ? dx / l : -sin(me.a), uz = l > .01 ? dz / l : -cos(me.a);
+    me.fall = 1e-4; me.skid = 0; me.doom = false; me.face = atan2(-ux, -uz); me.vx = ux * 1.5; me.vz = uz * 1.5; me.ax = me.az = 0; me.cap = 0; safe = performance.now() + wait * 1000; stir = true; guests.knock(g, late);
+    specksOn.toss(16, [(me.x + g.x) / 2, me.y + .5, (me.z + g.z) / 2], [0, .9, 0], { color: ['#ffffff', '#ece6f4'], shape: 'dot', size: [.03, .06], life: [.5, 1], fall: 2.4, wide: .9 });
+  }
+  const steady = () => !me.fall && !me.spinV && !me.give && performance.now() > safe;
+  function bump() { if (!steady()) return; const g = guests.meet(me); if (g) { tumble(g, 8); onBump?.(g.id); } }
+  function advance(dt) { const n = max(1, Math.round(dt / .0167)); for (let i = 0; i < n; i++) { time += dt / n; step(dt / n); } if (guests.all.length) { guests.step(dt); bump(); } draw(dt); }
 
   let ripple = false; const mirror = ice.onBeforeRender;
   resize();
@@ -1063,6 +1078,11 @@ export async function make(renderer, canvas, still, opt = {}) {
     undo() { for (let i = wishes.length - 1; i >= 0; i--) if (wishes[i].id == null) wishes.splice(i, 1); stir = true; }, // 저장되지 않은 불빛을 거둔다
     // 세로 1080×1920으로 한 장 그려 옮겨 담게 하고, 바로 원래 화면으로 돌아온다
     photo(copy) { photo = true; try { resize(); draw(0); copy(canvas); } finally { photo = null; resize(); draw(0); } },
+    guests, // 함께 걷는 사람들. 내 자리와 움직임은 here로 알린다
+    here: () => ({ x: me.x, z: me.z, a: wrap(me.a + me.spin), vx: me.vx, vz: me.vz, f: me.fall ? 3 : me.spinV ? 4 : me.skid ? 1 + me.foot : me.give ? 5 : 0 }),
+    set onBump(f) { onBump = f; },
+    bumped(id) { const g = guests.all.find(g => g.id === id); if (g && steady() && g.apart && hypot(g.x - me.x, g.z - me.z) < 2.5) tumble(g, guests.CALM, true); }, // 상대의 화면에서 먼저 부딪혔다
+    scatter() { for (let i = 0; i < 40; i++) { const x = START[0] + (Math.random() * 2 - 1) * 2.4, z = START[1] + (Math.random() * 2 - 1) * 1; if (!open(x, z)) continue; look.x = cen.x = me.x = x; look.z = cen.z = me.z = z; me.y = surface(x, z); aim.move(x - START[0], z - START[1]); fresh = true; break; } const end = me.path.at(-1); if (end) for (let i = 0; i < 20; i++) { const x = end[0] + (Math.random() * 2 - 1) * 2.2, z = end[1] + (Math.random() * 2 - 1) * 1.5; if (open(x, z)) { me.path[me.path.length - 1] = [x, z]; break; } } }, // 여럿이 같은 자리에서 겹쳐 시작하지 않게
     height: surface, field: FIELD, set drop(v) { dropNext = v; }, // 다음 탭에서 내려놓을 것('lamp', 'gift', 없으면 false)
     set shut(v) { shut = v; },
     stale: () => covered().join() !== hidden.join(), set out(t) { out = t; } };

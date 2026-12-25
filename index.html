@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://vgkmoxogtehhzrncoaej.supabase.co" crossorigin>
-<link rel="modulepreload" href="./app.js?v=40">
+<link rel="modulepreload" href="./app.js?v=41">
 <link id="gowun" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" media="print">
 <script>
 // 글꼴 목록을 기다리느라 장면 준비가 늦어지지 않게 한다. 가림막은 글꼴까지 온 뒤에 걷는다(wish.js의 unveil)
@@ -83,6 +83,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor
 @media(pointer:coarse){#top .tool{-webkit-backdrop-filter:none;backdrop-filter:none}} /* 휴대폰에서는 움직이는 풍경 위의 흐림을 매번 다시 계산하지 않게 한다 */
 #card,#toast,#hint,#ask{background:var(--thick)}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+#company{position:absolute;left:16px;margin:0;padding:0 12px;height:44px;line-height:44px;border-radius:22px;font-size:13px;white-space:nowrap}
 #title{pointer-events:auto;padding:9px 16px 10px;border-radius:22px}
 #title[hidden]{display:none}
 #title h1{margin:0;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -198,7 +199,7 @@ body:has(#write.show) #bar,.band body:has(.sheet.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=40를 모두 바꾼다 -->
+<!-- 파일을 고치면 tools/build.sh 다음숫자를 실행한다. app.js를 새로 만들고 v=41를 모두 바꾼다 -->
 </head>
 <body>
 <div id="edge" aria-hidden="true"></div>
@@ -210,6 +211,7 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 
 <header id="top">
   <div id="title" class="glass" hidden><h1 id="name"></h1><p id="tally">불빛을 불러오는 중</p></div>
+  <p id="company" class="glass" role="status" hidden>연결 중</p>
   <div id="tools">
   <button id="timeBtn" class="tool glass" type="button" aria-label="시간 바꾸기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></button>
   <button id="seeBtn" class="tool glass" type="button" aria-label="남겨진 소원 구경하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
@@ -303,6 +305,6 @@ function lift(){const v=document.getElementById('veil');if(!v||v.className)retur
   setTimeout(()=>{v.remove();openBand(1)},2500)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./app.js?v=40" onerror="lift()"></script>
+<script type="module" src="./app.js?v=41" onerror="lift()"></script>
 </body>
 </html>

@@ -1,0 +1,109 @@
+// 함께 걷는 사람들: 다른 화면에서 온 자리를 부드럽게 이어 걷게 한다. 한 사람을 그물 하나로 합쳐 한 번에 그린다
+import * as THREE from 'three';
+import { GIVE, makePerson } from './person.js';
+import { LOOKS } from './look.js';
+const { PI, min, max, hypot, floor, atan2, sin } = Math;
+export const GUESTS = 7; // 한 화면에 함께 보이는 다른 사람의 수
+const smooth = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, wrap = a => atan2(Math.sin(a), Math.cos(a));
+const CLOSE = .5, CALM = 15, SETTLE = 4; // 부딪히는 거리, 넘어진 사람이 다시 부딪히지 않는 시간(초), 들어온 뒤 부딪히지 않는 시간(초)
+const JUMP = 7; // 이보다 멀리 떨어진 자리가 오면 걸어가지 않고 그 자리에서 다시 나타난다
+
+// 코트, 부츠, 얼굴, 등불을 뼈대만 남기고 한 그물로 합친다. 뼈와 재단 자세의 짝을 그대로 옮기므로 몸짓은 주인공과 같다
+function onePiece(look, material) {
+  const plain = (color, o) => { const m = new THREE.MeshBasicMaterial({ color }); if (o?.glow) m.color.set(o.glow).multiplyScalar(2.2); return m; };
+  const add = (parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], scale = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(...pos); m.rotation.set(...rot); typeof scale === 'number' ? m.scale.setScalar(scale) : m.scale.set(...scale); parent.add(m); return m; };
+  const P = makePerson({ add, ball: new THREE.SphereGeometry(1, 16, 12), capsule: (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), paint: plain }, false, look);
+  const meshes = [], bones = [], inverses = [], pos = [], nor = [], col = [], si = [], sw = [], idx = [], one = new THREE.Matrix4(), rigid = new Map(), v = new THREE.Vector3(), N = new THREE.Matrix3();
+  P.root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const m of meshes) {
+    const g = m.geometry, at = g.attributes, base = pos.length / 3, c = m.material.color; let bake, from;
+    if (m.isSkinnedMesh) { bake = m.bindMatrix; from = bones.length; bones.push(...m.skeleton.bones); inverses.push(...m.skeleton.boneInverses); }
+    else { m.updateMatrix(); bake = m.matrix; from = rigid.get(m.parent); if (from == null) { rigid.set(m.parent, from = bones.length); bones.push(m.parent); inverses.push(one); } }
+    N.getNormalMatrix(bake);
+    for (let i = 0; i < at.position.count; i++) {
+      v.fromBufferAttribute(at.position, i).applyMatrix4(bake); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(at.normal, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b);
+      for (let k = 0; k < 4; k++) { const w = m.isSkinnedMesh ? at.skinWeight.array[i * 4 + k] : k ? 0 : 1; sw.push(w); si.push(w ? from + (m.isSkinnedMesh ? at.skinIndex.array[i * 4 + k] : 0) : 0); }
+    }
+    if (g.index) for (const i of g.index.array) idx.push(base + i); else for (let i = 0; i < at.position.count; i++) idx.push(base + i);
+  }
+  for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }
+  const g = new THREE.BufferGeometry().setIndex(idx);
+  for (const [name, list, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['skinWeight', sw, 4]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
+  g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4));
+  const mesh = new THREE.SkinnedMesh(g, material); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.bind(new THREE.Skeleton(bones, inverses), one);
+  return { P, mesh };
+}
+
+export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field, icy, MOVE }) {
+  const all = [], free = Array.from({ length: GUESTS }, (_, i) => i), quiet = { breath: 0, calm: 0, yaw: 0, pitch: 0, sway: 0 }, now = () => performance.now() / 1000;
+  let moving = false;
+  const drop = g => { scene.remove(g.P.root, g.mesh); g.light.removeFromParent(); g.light.material.dispose(); g.mesh.geometry.dispose(); g.mesh.skeleton.dispose(); free.push(g.slot); all.splice(all.indexOf(g), 1); moving = true; };
+  function enter(id, no) {
+    const slot = free.pop(); if (slot == null) return null;
+    const material = paint('#ffffff', { own: tag + slot }); material.vertexColors = true;
+    const { P, mesh } = onePiece(LOOKS.find(l => l[0] === no), material), light = glow(1.25); P.root.scale.setScalar(1.06); scene.add(P.root, mesh);
+    const g = { id, slot, P, mesh, light, came: now(), calm: 0, fell: -99, apart: false, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
+    all.push(g); return g;
+  }
+  // 새 자리 {id, look, t(초), x, z, a, vx, vz, f}. 값의 형식과 범위는 together.js가 먼저 확인한다
+  function hear(m) {
+    let g = all.find(g => g.id === m.id); if (g?.leaving) { drop(g); g = null; } g ||= enter(m.id, m.look); if (!g) return;
+    const arrived = now(), gap = arrived - m.t; if (g.off == null || Math.abs(gap - g.off) > 4) { g.off = gap; g.buf.length = 0; } g.off = min(g.off + .004, gap); // 가장 빨리 온 때를 기준으로 두 화면의 시계를 맞춘다
+    const last = g.buf.at(-1), s = { t: m.t, x: m.x, z: m.z, a: m.a, vx: m.vx, vz: m.vz, f: m.f };
+    if (last && s.t <= last.t) return;
+    if (last) { const d = s.t - last.t; if (d < 3 && hypot(last.vx, last.vz) > .12) g.wait += (min(2, max(.36, d * 1.05 + .1)) - g.wait) * .35; if (d > 3) g.buf.push({ ...last, t: s.t - .4, vx: 0, vz: 0, f: 0 }); }
+    if (!last || hypot(s.x - last.x, s.z - last.z) > JUMP) { g.buf.length = 0; g.show = 0; Object.assign(g, { x: s.x, z: s.z, y: surface(s.x, s.z), a: s.a, vx: 0, vz: 0, ice: icy(s.x, s.z) ? 1 : 0 }); }
+    g.buf.push(s); if (g.buf.length > 24) g.buf.shift();
+  }
+  const leave = id => { const g = all.find(g => g.id === id); if (g) g.leaving = true; };
+  function begin(g, f) { // 미끄러짐, 넘어짐, 돌기, 불빛 두기는 시작만 받고 여기서 이어 간다
+    g.flag = f; if (f === 1 || f === 2) { g.skid = 1e-4; g.foot = f - 1; } else if (f === 3) { if (now() - g.fell > 5) { g.fall = 1e-4; g.skid = 0; g.fell = now(); g.calm = g.fell + CALM; } } else if (f === 4) { g.spinV = 1; g.spinT = 0; } else if (f === 5) g.give = GIVE;
+  }
+  function step(dt) { // dt는 장면의 시간. 자리는 실제 시간으로 잇는다
+    moving = all.length > 0 && moving; const was = moving; moving = false;
+    for (const g of [...all]) {
+      g.show = min(1, max(0, g.show + (g.leaving ? -dt : dt) / .7)); if (g.leaving && !g.show) { drop(g); continue; }
+      const T = now() - g.off - g.wait, b = g.buf; while (b.length > 1 && b[1].t <= T) { b.shift(); if (b[0].f !== g.flag) begin(g, b[0].f); }
+      const p = b[0], q = b[1]; if (!p) continue; let x = p.x, z = p.z, a = p.a;
+      if (q && T > p.t) { // 두 자리와 그때의 빠르기를 지나는 곡선
+        const D = q.t - p.t, u = min(1, (T - p.t) / D), u2 = u * u, u3 = u2 * u, h = [2 * u3 - 3 * u2 + 1, (u3 - 2 * u2 + u) * D, 3 * u2 - 2 * u3, (u3 - u2) * D];
+        x = h[0] * p.x + h[1] * p.vx + h[2] * q.x + h[3] * q.vx; z = h[0] * p.z + h[1] * p.vz + h[2] * q.z + h[3] * q.vz; a = p.a + wrap(q.a - p.a) * u;
+      } else if (!q && T > p.t) { const e = min(.45, T - p.t), k = e - e * e / .9; x += p.vx * k; z += p.vz * k; } // 다음 자리가 늦으면 조금 더 가다가 선다
+      x = min(field.x, max(-field.x, x)); z = min(field.z, max(-field.z, z));
+      const far = hypot(x - g.x, z - g.z), f = min(1, dt * 12), nx = g.x + (x - g.x) * f, nz = g.z + (z - g.z) * f, went = hypot(nx - g.x, nz - g.z);
+      const cap = min(1, 8 * dt / max(went, 1e-6)), vx = (nx - g.x) * cap / max(dt, 1e-4), vz = (nz - g.z) * cap / max(dt, 1e-4), e = min(1, dt * 10); g.x += (nx - g.x) * cap; g.z += (nz - g.z) * cap; g.vx += (vx - g.vx) * e; g.vz += (vz - g.vz) * e;
+      g.y += (surface(g.x, g.z) - g.y) * min(1, dt * 14);
+      if (!g.spinV) g.a += wrap(a - g.a) * min(1, dt * 9);
+      const speed = hypot(g.vx, g.vz); g.ice += ((icy(g.x, g.z) ? 1 : 0) - g.ice) * min(1, dt * 5);
+      g.runK += ((g.ice < .5 && !g.fall ? smooth(2.7, 4.2, speed) : 0) - g.runK) * min(1, dt * 4);
+      g.careK += ((g.ice > .5 && speed > .06 && speed < 1.7 && !g.fall ? 1 : 0) - g.careK) * min(1, dt * 5);
+      if (g.skid && (g.skid += dt) > MOVE.skid) g.skid = 0; g.skidK += ((g.skid ? 1 : 0) - g.skidK) * min(1, dt * 9);
+      if (g.fall && (g.fall += dt) > MOVE.fall) g.fall = 0;
+      if (g.spinV) { g.spinT += dt / 1.4; const k = min(1, g.spinT); g.spin = (1 - (1 - k) ** 2.4) * PI * 2; if (k >= 1) g.spin = g.spinV = 0; }
+      g.give = max(0, g.give - dt);
+      g.ph += dt * PI * 2 * speed * (g.fall ? 0 : g.ice < .5 ? 1 / (1.4 + 1.2 * g.runK) : g.careK / .62) * (1 - g.skidK); // 간 거리만큼 발을 옮긴다
+      if (far > .003 || speed > .015 || g.fall || g.skid || g.spinV || g.give || g.show < 1) moving = true;
+    }
+    moving ||= was && all.some(g => hypot(g.vx, g.vz) > .01);
+  }
+  // 부딪힌 사람을 찾는다. 서로 떨어졌다가 다가와야 하고, 들어온 직후나 막 넘어졌다 일어난 사람은 지나친다
+  function meet(me) {
+    let hit = null; const t = now();
+    for (const g of all) {
+      const dx = g.x - me.x, dz = g.z - me.z, d = hypot(dx, dz); if (d > .9) { g.apart = true; continue; }
+      if (hit || d > CLOSE || !g.apart || g.show < 1 || t - g.came < SETTLE || t < g.calm || g.fall || g.spinV || g.give) continue;
+      if (((me.vx - g.vx) * dx + (me.vz - g.vz) * dz) / max(d, .01) > .5) hit = g;
+    }
+    return hit;
+  }
+  const knock = (g, catchUp) => { if (catchUp) g.buf.splice(0, g.buf.length - 1); begin(g, 3); g.flag = 3; g.apart = false; moving = true; }; // catchUp: 상대가 이미 부딪힌 자리까지 와 있으므로 얼른 따라잡는다. 소식을 기다리지 않고 그 자리에서 함께 넘어진다
+  const at = new THREE.Vector3();
+  function draw(time, dark, near) {
+    for (const g of all) {
+      const on = g.buf.length > 0 && near(g); g.mesh.visible = g.light.visible = on; if (!on) continue;
+      const s = smooth(0, 1, g.show); pose(g.P, g, { ...quiet, breath: sin(time * 1.9 + g.slot) }); g.P.root.scale.setScalar(1.06 * max(.001, s)); g.P.root.updateMatrixWorld(true); owns[g.slot].value.copy(g.P.root.matrixWorld).invert();
+      g.P.lantern.localToWorld(at.set(0, -.212, 0)); g.light.position.copy(at); g.light.scale.setScalar(1.3 * s * (1 + .07 * sin(time * 7.3 + g.slot * 2)) * (1 + .55 * dark));
+    }
+  }
+  return { hear, leave, clear: () => { for (const g of all) g.leaving = true; }, step, draw, all, meet, knock, CALM, get busy() { return moving; } };
+}

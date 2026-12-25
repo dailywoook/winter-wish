@@ -9,6 +9,8 @@ https://dailywoook.github.io/winter-wish/
 - 장면은 `winter.js`, 화면과 소원 쓰기는 `wish.js`, 저장소 연결은 `store.js`에 있습니다.
 - 소원은 Supabase에 저장됩니다. 주소와 공개 키는 `config.js`, 표와 규칙은 `db/schema.sql`에 있습니다. 비밀 키와 데이터베이스 비밀번호는 이 저장소에 넣지 않습니다.
 
+시험판: 주소에 `?together=1`을 붙이면 같은 시간에 들어온 사람들이 서로 보입니다. 자리와 움직임만 Supabase Realtime으로 주고받고 저장하지 않습니다(`together.js`, `guests.js`).
+
 ## 소원 관리
 
 - 화면에서 지우는 것은 관리자만 할 수 있습니다. 주소 끝에 `#admin`을 붙여 열고 비밀번호를 넣으면 그 기기에 지우기 단추가 보입니다. 권한은 서버의 `winter_remove`가 다시 확인합니다.

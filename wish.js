@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import * as db from './store.js';
 import { makeEdge } from './edge.js';
+import { walkTogether } from './together.js';
+import { myLook } from './look.js';
 
 const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
 const HELLO = 'hello'; // 초대 링크로 들어왔다는 표시
@@ -137,7 +139,7 @@ function go(hash) {
     const known = myPath()?.id === id ? myPath().name : null;
     path.name = known || '친구';
   }
-  setTitle(); listen();
+  setTitle(); listen(); company?.move(path.id);
 }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h.startsWith('admin')) askAdmin(h); else go(h); });
 
@@ -346,6 +348,18 @@ $('saveShot').addEventListener('click', async () => {
 // 밝은 시간에는 유리 단추를 조금 더 어둡게 해 흰 글자가 읽히게 한다
 let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v !== tint) document.documentElement.style.setProperty('--glass', tint = v); };
 const edge = makeEdge();
+// 시험판: 주소에 ?together=1을 붙이면 같은 시간에 들어온 사람들이 서로 보인다
+const TOGETHER = new URLSearchParams(location.search).get('together') === '1'; let company = null;
+function gather(world) {
+  if (!TOGETHER || company || !world || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  world.scatter(); const chip = $('company'), g = world.guests; chip.hidden = false;
+  company = walkTogether({
+    look: myLook()[0], field: world.field, hear: g.hear, leave: g.leave, clear: g.clear, bumped: world.bumped,
+    state: () => { const s = world.here(); s.vx *= 1.2; s.vz *= 1.2; return s; }, // 장면은 1.2배로 흐른다(main.js의 LIVELY). 실제 시간의 빠르기로 알린다
+    status: n => { chip.textContent = n > 1 ? `함께 ${n}명` : n ? '혼자예요' : '연결 중'; },
+  });
+  world.onBump = who => company.bump(who); company.move(path.id);
+}
 // 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 0.6초마다 그 자리의 색을 읽는다
 const legible = (() => {
   const lin = v => (v / 255) ** 2.2; let at = 0, busy = false;
@@ -365,8 +379,8 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); legible(view?.world?.()); },
-      onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); arrange(); place(); unveil(view.world()); },
+      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); legible(view?.world?.()); },
+      onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); gather(view.world()); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');
     if (!sound) btn.remove(); else {
