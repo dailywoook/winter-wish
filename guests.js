@@ -94,7 +94,7 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
   // 지금 부딪히면 넘어질 사람인가. 막 넘어졌다 일어난 사람, 불빛을 놓는 사람은 넘어뜨리지 않고 막기만 한다
   const ready = g => { const t = now(); return g.show >= 1 && !g.leaving && t - g.came > SETTLE && t > g.calm && t > g.same && !g.fall && !g.spinV && !g.give; };
   // 몸이 놓인 자리들. 쓰러져 있으면 누운 쪽으로 길다
-  const body = g => g.show < .5 || g.leaving ? [] : g.dir != null && g.fall > .3 && g.fall < 2 ? [0, .55, 1.1].map(k => [g.x + sin(g.dir) * k, g.z + Math.cos(g.dir) * k]) : [[g.x, g.z]];
+  const body = g => g.show < .5 || g.leaving ? [] : g.dir != null && g.fall > .3 && g.fall < 2 ? [0, .35, .7].map(k => [g.x + sin(g.dir) * k, g.z + Math.cos(g.dir) * k]) : [[g.x, g.z]];
   const nearest = me => all.reduce((d, g) => min(d, hypot(g.x - me.x, g.z - me.z)), all.length ? 99 : 0);
   // dir: 밀려 쓰러지는 쪽. catchUp: 상대가 이미 부딪힌 자리까지 와 있으므로 얼른 따라잡는다. 소식을 기다리지 않고 그 자리에서 함께 넘어진다
   const knock = (g, dir, catchUp) => { if (catchUp) g.buf.splice(0, g.buf.length - 1); g.fell = -99; begin(g, 3, dir); g.flag = 3; g.same = now() + SAME; moving = true; };

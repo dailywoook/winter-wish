@@ -19,7 +19,7 @@ export function makeFriend({ look, me, hear, free, guests }) {
   }
   return {
     id,
-    bump() { down = DOWN; goal = null; rest = 1.5 + random() * 1.5; const d = guests.all.find(g => g.id === id)?.dir ?? 0; p.d = d; p.f = 3; p.vx = sin(d) * 2.7; p.vz = cos(d) * 2.7; sent = 0; }, // 내 화면에서 부딪혔다: 밀린 쪽으로 쓰러진다
+    bump() { down = DOWN; goal = null; rest = 1.5 + random() * 1.5; const d = guests.all.find(g => g.id === id)?.dir ?? 0; p.d = d; p.f = 3; p.vx = sin(d) * 1.24; p.vz = cos(d) * 1.24; sent = 0; }, // 내 화면에서 부딪혔다: 밀린 쪽으로 쓰러진다
     tick() {
       const now = performance.now(), dt = min(.1, (now - was) / 1000), m = me(); if (!was) { was = now; place(m); return; } was = now;
       let vx = 0, vz = 0;
