@@ -16,7 +16,7 @@ import { makeGaze } from './gaze.js';
 import { FIRE, HEARTH, makeCampfire } from './campfire.js';
 import { among, makeParticles } from './particles.js';
 import { facing, makeRig } from './orbit.js';
-import { WIDTH, GUESTS, makeGuests } from './guests.js';
+import { WIDTH, SLOTS as PEOPLE, makeGuests } from './guests.js';
 
 const { sin, cos, abs, min, max, PI, hypot, exp, floor, sqrt, atan2 } = Math;
 const V3 = THREE.Vector3;
@@ -85,7 +85,7 @@ const lamps = { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, 
 
 const FULL_QUAD = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 // 붓 자국 무늬. 사물 표면에 붙어 있다
-const BK = { value: 1.3 * BRUSH.look }, DABS = { value: null }, OWN = { value: new THREE.Matrix4() }, DEER = Array.from({ length: 10 + GUESTS }, () => ({ value: new THREE.Matrix4() })); // 사슴마다 붓 자국을 몸에 묶어 둔다
+const BK = { value: 1.3 * BRUSH.look }, DABS = { value: null }, OWN = { value: new THREE.Matrix4() }, DEER = Array.from({ length: 10 + PEOPLE }, () => ({ value: new THREE.Matrix4() })); // 사슴마다 붓 자국을 몸에 묶어 둔다
 const DAB = `uniform float bk;uniform sampler2D dabs;
 vec4 dab(vec2 p,float an){float x=cos(an),y=sin(an);return texture2D(dabs,vec2(p.x*x+p.y*y,p.y*x-p.x*y)/16.);}
 vec2 face(vec3 p,vec3 n){n=abs(n);return n.y>max(n.x,n.z)?p.xz:n.x>n.z?p.zy+7.:p.xy+13.;}

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as db from './store.js';
 import { makeEdge } from './edge.js';
-import { makeFriend } from './friend.js';
+import { farthest, makeWalker } from './friend.js';
 import { walkTogether } from './together.js';
 import { TOGETHER as ON } from './config.js';
 import { myLook } from './look.js';
@@ -352,17 +352,29 @@ let tint = ''; const glass = light => { const v = light.glass.toFixed(2); if (v 
 const edge = makeEdge();
 // 같은 시간에 들어온 사람들이 서로 보인다. 연결하지 못하면 아무 표시 없이 혼자 걷는다. 주소에 ?together=0을 붙이면 끈다
 const TOGETHER = ON && new URLSearchParams(location.search).get('together') !== '0'; let company = null;
+const HOME = [-.7, 1.2, 1.1], KEEPER = 'painter'; let keeper = null, plate = null; // 들판에 늘 있는 dailywook: 모닥불 앞의 눈밭에 머문다. 모습은 keeper.js
 const FRIEND = new URLSearchParams(location.search).get('friend') === '1'; let friend = null; // 시험용: 내 화면에만 나타나는 친구. 이때는 다른 사람과 잇지 않는다
 function gather(world) {
-  if (FRIEND && world && !friend) { friend = makeFriend({ look: myLook()[0], me: world.here, hear: world.guests.hear, free: world.free, guests: world.guests }); world.onBump = friend.bump; }
-  if (FRIEND || !TOGETHER || company || !world || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (world && !keeper) {
+    keeper = makeWalker({ id: 'dailywook', look: KEEPER, home: HOME, walk: .95, world }); keeper.tick(); const g = world.guests.all.find(g => g.npc); if (calm && g) g.show = 1;
+    plate = document.createElement('p'); plate.id = 'plate'; plate.innerHTML = '<b>dailywook</b>'; layer.append(plate); world.onBump = who => { if (who === keeper.id) keeper.bump(); else if (who === friend?.id) friend.bump(); else company?.bump(who); };
+  }
+  if (FRIEND && world && !friend) friend = makeWalker({ id: 'f0000001', look: farthest(myLook()[0]), world });
+  if (FRIEND || !TOGETHER || company || !world || calm) return;
   world.scatter(); const g = world.guests;
   company = walkTogether({
     look: myLook()[0], field: world.field, hear: g.hear, leave: g.leave, clear: g.clear, bumped: world.bumped,
     state: () => { const s = world.here(); s.vx *= 1.2; s.vz *= 1.2; return s; }, // 장면은 1.2배로 흐른다(main.js의 LIVELY). 실제 시간의 빠르기로 알린다
     nearest: () => g.nearest(world.here()),
   });
-  world.onBump = who => company.bump(who); company.move(path.id);
+  company.move(path.id);
+}
+// 이름표: 머리 위를 따라다니며 늘 화면을 바라본다. 당겨 보면 조금 커지고, 멀어져도 읽을 수 있는 크기를 지킨다
+function hangPlate(world) {
+  const g = world?.guests.all.find(g => g.npc); if (!plate || !g) return; const cam = world.camera, H = canvas.clientHeight;
+  world.guests.above(g, v3); const d = cam.position.distanceTo(v3); v3.project(cam); const off = v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2; if (plate.hidden !== off) plate.hidden = off; if (off) return;
+  const k = Math.max(.82, Math.min(1.5, H / (d * Math.tan(cam.fov * Math.PI / 360)) / 62)), to = `translate(${((v3.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px,${((1 - v3.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%) rotate(-2deg) scale(${k.toFixed(2)})`; if (plate.at !== to) plate.style.transform = plate.at = to;
 }
 // 비치는 단추의 글자색: 단추 뒤의 풍경이 밝으면 어둡게, 어두우면 희게. 0.6초마다 그 자리의 색을 읽는다
 const legible = (() => {
@@ -383,7 +395,7 @@ const legible = (() => {
     const [{ start }, { makeSound }, { makeCarol }, light] = await Promise.all([import('./main.js'), import('./sound.js'), import('./carol.js'), import('./evening.js')]), sound = makeSound(makeCarol); day = light; if (held != null) day.holdHour(held, true);
     view = start(canvas, {
       seasons: ['winter'], first: 'winter',
-      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); friend?.tick(); legible(view?.world?.()); },
+      onFrame: (dt, w, name, light) => { drew = true; sound?.frame(dt, w.ear, name); glass(light); edge.frame(light.hour); company?.tick(); friend?.tick(); keeper?.tick(); hangPlate(view?.world?.()); legible(view?.world?.()); },
       onReady: e => { if (e) { canvas.remove(); unveil(); return; } canvas.classList.add('on'); gather(view.world()); arrange(); place(); unveil(view.world()); },
     });
     const btn = $('sound');

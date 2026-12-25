@@ -6,6 +6,7 @@ import { LOOKS } from './look.js';
 const { PI, min, max, hypot, floor, atan2, sin } = Math;
 export const GUESTS = 7; // 한 화면에 함께 보이는 다른 사람의 수
 const smooth = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, wrap = a => atan2(Math.sin(a), Math.cos(a));
+export const SLOTS = GUESTS + 1; // 들판에 늘 있는 dailywook의 자리를 하나 더 둔다
 export const WIDTH = .6; // 두 사람의 가운데가 이보다 가까워지지 않는다
 const CALM = 4.4, SAME = 6.5, SETTLE = 1.2; // 넘어진 사람을 다시 넘어뜨리지 않는 시간, 방금 함께 넘어진 두 사람이 서로 비켜 가는 시간, 들어온 뒤 넘어뜨리지 않는 시간(초). 이때도 몸은 막힌다
 const JUMP = 7; // 이보다 멀리 떨어진 자리가 오면 걸어가지 않고 그 자리에서 다시 나타난다
@@ -38,14 +39,14 @@ function onePiece(look, material, dress) {
 }
 
 export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field, icy, MOVE }) {
-  const all = [], free = Array.from({ length: GUESTS }, (_, i) => i), quiet = { breath: 0, calm: 0, yaw: 0, pitch: 0, sway: 0 }, now = () => performance.now() / 1000;
+  const all = [], free = Array.from({ length: SLOTS }, (_, i) => i), quiet = { breath: 0, calm: 0, yaw: 0, pitch: 0, sway: 0 }, now = () => performance.now() / 1000;
   let moving = false;
   const drop = g => { scene.remove(g.P.root, g.mesh); g.light.removeFromParent(); g.light.material.dispose(); g.mesh.geometry.dispose(); g.mesh.skeleton.dispose(); free.push(g.slot); all.splice(all.indexOf(g), 1); moving = true; };
   function enter(id, no) {
     const slot = free.pop(), K = KEEPERS[no]; if (slot == null) return null;
     const material = paint('#ffffff', { own: tag + slot }); material.vertexColors = true;
     const { P, mesh } = onePiece(K ? K.look : LOOKS.find(l => l[0] === no), material, K?.dress), light = glow(1.25); P.root.scale.setScalar(1.06); scene.add(P.root, mesh);
-    const g = { id, slot, size: 1.06 * (K?.size ?? 1), tall: K?.tall, tip: K?.tip ?? [0, -.212, 0], P, mesh, light, came: now(), calm: 0, same: 0, fell: -99, dir: null, lag: .5, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
+    const g = { id, slot, npc: !!K, size: 1.06 * (K?.size ?? 1), tall: K?.tall, tip: K?.tip ?? [0, -.212, 0], P, mesh, light, came: now(), calm: 0, same: 0, fell: -99, dir: null, lag: .5, buf: [], at: 0, off: null, wait: .5, show: 0, leaving: false, flag: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, a: 0, spin: 0, spinV: 0, spinT: 0, give: 0, ice: 0, runK: 0, fall: 0, ph: 0, careK: 0, skid: 0, skidK: 0, foot: 0, hurryK: 0 };
     all.push(g); return g;
   }
   // 새 자리 {id, look, t(초), x, z, a, vx, vz, f}. 값의 형식과 범위는 together.js가 먼저 확인한다
@@ -88,16 +89,16 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
       if (g.spinV) { g.spinT += dt / 1.4; const k = min(1, g.spinT); g.spin = (1 - (1 - k) ** 2.4) * PI * 2; if (k >= 1) g.spin = g.spinV = 0; }
       g.give = max(0, g.give - dt);
       g.ph += dt * PI * 2 * speed * (g.fall ? 0 : g.ice < .5 ? 1 / (1.4 + 1.2 * g.runK) : g.careK / .62) * (1 - g.skidK); // 간 거리만큼 발을 옮긴다
-      if (far > .003 || speed > .015 || g.fall || g.skid || g.spinV || g.give || g.show < 1) moving = true;
+      if (g.show < 1 || g.mesh.visible) if (far > .003 || speed > .015 || g.fall || g.skid || g.spinV || g.give || g.show < 1) moving = true;
     }
     for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const a = all[i], b = all[j], dx = a.x - b.x, dz = a.z - b.z, l = hypot(dx, dz); if (l < WIDTH && l > .01) { const k = (WIDTH / l - 1) / 2; a.x += dx * k; a.z += dz * k; b.x -= dx * k; b.z -= dz * k; } }
-    moving ||= was && all.some(g => hypot(g.vx, g.vz) > .01);
+    moving ||= was && all.some(g => g.mesh.visible && hypot(g.vx, g.vz) > .01);
   }
   // 지금 부딪히면 넘어질 사람인가. 막 넘어졌다 일어난 사람, 불빛을 놓는 사람은 넘어뜨리지 않고 막기만 한다
   const ready = g => { const t = now(); return g.show >= 1 && !g.leaving && t - g.came > SETTLE && t > g.calm && t > g.same && !g.fall && !g.spinV && !g.give; };
   // 몸이 놓인 자리들. 쓰러져 있으면 누운 쪽으로 길다
   const body = g => g.show < .5 || g.leaving ? [] : g.dir != null && g.fall > .3 && g.fall < 2 ? [0, .35, .7].map(k => [g.x + sin(g.dir) * k, g.z + Math.cos(g.dir) * k]) : [[g.x, g.z]];
-  const nearest = me => all.reduce((d, g) => min(d, hypot(g.x - me.x, g.z - me.z)), all.length ? 99 : 0);
+  const nearest = me => all.reduce((d, g) => g.npc ? d : min(d, hypot(g.x - me.x, g.z - me.z)), 99);
   // dir: 밀려 쓰러지는 쪽. catchUp: 상대가 이미 부딪힌 자리까지 와 있으므로 얼른 따라잡는다. 소식을 기다리지 않고 그 자리에서 함께 넘어진다
   const knock = (g, dir, catchUp) => { if (catchUp) g.buf.splice(0, g.buf.length - 1); g.fell = -99; begin(g, 3, dir); g.flag = 3; g.same = now() + SAME; moving = true; };
   const at = new THREE.Vector3();
@@ -108,5 +109,7 @@ export function makeGuests({ scene, paint, glow, owns, tag, pose, surface, field
       g.P.lantern.localToWorld(at.set(...g.tip)); g.light.position.copy(at); g.light.scale.setScalar(1.3 * s * (1 + .07 * sin(time * 7.3 + g.slot * 2)) * (1 + .55 * dark));
     }
   }
-  return { hear, leave, clear: () => { for (const g of all) g.leaving = true; }, step, draw, all, ready, body, nearest, knock, CALM, get busy() { return moving; } };
+  // 머리 위의 자리. 넘어지면 함께 내려온다
+  const above = (g, out) => g.P.head.getWorldPosition(out).add(at.set(0, (g.tall - 1.49) * g.size + .1, 0));
+  return { above, hear, leave, clear: () => { for (const g of all) if (!g.npc) g.leaving = true; }, step, draw, all, ready, body, nearest, knock, CALM, get busy() { return moving; } };
 }

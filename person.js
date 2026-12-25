@@ -59,12 +59,12 @@ const HIP = .7577, THIGH = .372, SOLE = .105, TOE = .145, HEEL = -.08; // 엉덩
 const WAIST = .92; // 허리띠 높이. 윗몸이 여기서 굽는다
 const BODY = .086; // 윗몸을 띄운 높이
 // 몸통과 소매가 한 벌로 이어진 코트가 어깨(P.arm)와 팔꿈치(P.elbow)를 따라 휜다. 겨울에는 장화 대신 스케이트를 신는다
-export function makePerson({ add, ball, capsule, paint } = paints, skates = false, look = null) { // look: [번호, 옷색, 부츠색, 머리색]
+export function makePerson({ add, ball, capsule, paint } = paints, skates = false, look = null) { // look: [번호, 옷색, 부츠색, 머리색, 남자, 목도리색]
   const FOOT = SOLE + (skates ? .034 : 0), SHIN = HIP - THIGH - FOOT; // 날만큼 발목이 높다
   const root = new THREE.Group(), body = new THREE.Group(), P = { root, body };
   root.rotation.order = 'YXZ';
   root.add(body);
-  const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), coat = look ? look[1] : '#c58a55', hair = look?.[3] ?? '#3a2530', wool = '#f6ead8', skin = '#f0c4a4';
+  const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(), coat = look ? look[1] : '#c58a55', hair = look?.[3] ?? '#3a2530', wool = look?.[5] ?? '#f6ead8', skin = '#f0c4a4';
   const part = (pos, scale, color, parent = body, geo = ball, rot, opt) => add(parent, geo, paint(color, { ...opt, own: true }), pos, rot, scale);
   P.knee = []; P.ankle = []; const boots = [];
   P.leg = [-1, 1].map((s, i) => {
@@ -114,14 +114,17 @@ export function makePerson({ add, ball, capsule, paint } = paints, skates = fals
   part([0, 1.33, 0], 1, wool, top, new THREE.TorusGeometry(.095, .045, 14, 30), [PI / 2 + .12, 0, 0]);
   const head = P.head = new THREE.Group(); head.position.set(0, 1.49, 0); top.add(head);
   part([0, 0, .012], [.135, .152, .138], skin, head);
-  part([0, .035, -.028], [.162, .16, .158], hair, head);
-  part([0, -.06, -.05], [.166, .115, .128], hair, head);
+  const man = look?.[4]; // 짧은 머리와 짙은 눈썹, 드러난 귀
+  part([0, .035, -.028], man ? [.15, .15, .148] : [.162, .16, .158], hair, head);
+  if (!man) part([0, -.06, -.05], [.166, .115, .128], hair, head); else part([0, -.03, -.055], [.142, .085, .105], hair, head);
   for (const s of [-1, 1]) {
-    part([s * .125, -.045, .03], [.045, .115, .08], hair, head);
+    if (man) { part([s * .138, -.018, .01], [.02, .036, .027], skin, head); part([s * .052, .036, .142], [.027, .0085, .008], hair, head, ball, [0, 0, -s * .1]); }
+    else part([s * .125, -.045, .03], [.045, .115, .08], hair, head);
     part([s * .05, -.005, .143], [.0115, .017, .008], '#33202a', head);
-    part([s * .078, -.045, .125], [.026, .016, .012], '#e88f7d', head);
+    if (!man) part([s * .078, -.045, .125], [.026, .016, .012], '#e88f7d', head);
   }
-  part([0, .095, .085], [.128, .062, .078], hair, head, ball, [.35, 0, 0]);
+  if (!man) part([0, .095, .085], [.128, .062, .078], hair, head, ball, [.35, 0, 0]);
+  else { part([0, .005, .148], [.017, .021, .019], skin, head); part([.03, .115, .075], [.1, .042, .07], hair, head, ball, [.35, 0, -.22]); part([-.075, .1, .07], [.052, .036, .062], hair, head, ball, [.3, 0, .5]); }
   const ln = P.lantern = new THREE.Group(); ln.position.set(.0124, -.2341, .02); P.elbow[1].add(ln);
   part([0, -.09, 0], 1, '#3a2a35', ln, new THREE.TorusGeometry(.05, .006, 6, 20));
   for (const y of [-.135, -.29]) part([0, y, 0], 1, '#3a2a35', ln, new THREE.CylinderGeometry(.062, .062, .018, 20));

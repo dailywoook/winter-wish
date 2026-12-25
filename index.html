@@ -156,6 +156,10 @@ textarea::placeholder,input::placeholder{color:rgba(231,215,238,.55)}
 /* 소원 쓰는 창: 화면 가운데에 놓이는 빈 크래프트지 편지지. --top과 --tall은 자판을 뺀 보이는 화면(wish.js) */
 #write{top:var(--top,0px);bottom:auto;height:var(--tall,100%);align-items:center;container-type:size;box-shadow:0 0 0 100vmax rgba(24,14,38,.36);animation:dim .3s ease-out;transition:top .25s ease-out,height .25s ease-out;--ink:#17120d;--soft:#33291d;--kraft:#e8d2ad}
 #write>div{position:relative;max-height:none;margin-bottom:68px;isolation:isolate;overflow:visible;color:var(--ink);width:calc(100% - 40px);max-width:420px;padding:24px;border-radius:0;animation:letter .3s ease-out;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* dailywook의 이름표: 작은 양피지 조각 */
+#plate{position:absolute;left:0;top:0;margin:0;padding:6px 14px 7px;transform-origin:50% 100%;pointer-events:none;white-space:nowrap;font-weight:700;font-size:14px;line-height:1.3;letter-spacing:.02em;color:#3a2618;filter:drop-shadow(0 2px 2px rgba(40,22,40,.45))}
+#plate::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 140% at 50% 40%,#f3e2bf 45%,#d9b981);clip-path:polygon(2% 14%,7% 6%,14% 11%,23% 4%,34% 9%,45% 3%,57% 8%,68% 3%,79% 9%,89% 4%,97% 11%,99% 26%,96.5% 41%,99.5% 55%,97% 70%,99% 86%,92% 95%,82% 90%,71% 97%,60% 91%,48% 97%,37% 92%,26% 98%,15% 92%,6% 97%,1% 86%,3.5% 70%,.5% 54%,3% 38%)}
+#plate b{position:relative}
 /* 손으로 뜯은 종이: 그림자를 드리우는 속장, 밝은 섬유가 드러난 단면, 결이 있는 앞면. 단면과 앞면의 모양(--torn, --face)은 wish.js가 한 번만 만든다 */
 #write>div::before{content:"";position:absolute;inset:5px;z-index:-2;background:var(--kraft);box-shadow:0 1px 5px 3px rgba(40,22,30,.34),0 16px 38px 2px rgba(20,10,30,.36)}
 #paper,#paper::before{position:absolute;inset:0;z-index:-1}
