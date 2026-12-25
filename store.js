@@ -20,7 +20,6 @@ async function call(name, args) {
 }
 export const read = path => call('winter_read', { p_path: path });
 export const leave = w => call('winter_leave', { p_path: w.path, p_text: w.text, p_kind: w.kind, p_x: w.x, p_z: w.z, p_device: device() });
-export const makePath = name => call('winter_path', { p_name: name, p_device: device() });
 export const remove = id => call('winter_remove', { p_id: id, p_device: device() });
 
 // 관리자인지 묻는다. 비밀번호를 주면 이 기기를 관리자로 올리고, 처음 한 번은 ticket으로 비밀번호를 정한다

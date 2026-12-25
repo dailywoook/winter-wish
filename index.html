@@ -141,30 +141,30 @@ body:has(#write.show) #bar{visibility:hidden}
 /* 자리를 고를 때는 이미 놓인 소원 위를 눌러도 그 자리에 둔다 */
 body:has(#hint.show) #lamps *{pointer-events:none}
 </style>
-<!-- 파일을 고치면 아래의 v=23를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
+<!-- 파일을 고치면 아래의 v=24를 모두 다음 숫자로 바꾼다. 브라우저가 기억한 이전 파일과 새 파일이 섞이지 않게 한다 -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
-"./animals.js":"./animals.js?v=23",
-"./carol.js":"./carol.js?v=23",
-"./coat.js":"./coat.js?v=23",
-"./config.js":"./config.js?v=23",
-"./deer.js":"./deer.js?v=23",
-"./evening.js":"./evening.js?v=23",
-"./gaze.js":"./gaze.js?v=23",
-"./look.js":"./look.js?v=23",
-"./main.js":"./main.js?v=23",
-"./orbit.js":"./orbit.js?v=23",
-"./pace.js":"./pace.js?v=23",
-"./paint.js":"./paint.js?v=23",
-"./particles.js":"./particles.js?v=23",
-"./person.js":"./person.js?v=23",
-"./props.js":"./props.js?v=23",
-"./sound.js":"./sound.js?v=23",
-"./store.js":"./store.js?v=23",
-"./village.js":"./village.js?v=23",
-"./winter.js":"./winter.js?v=23"}}</script>
+"./animals.js":"./animals.js?v=24",
+"./carol.js":"./carol.js?v=24",
+"./coat.js":"./coat.js?v=24",
+"./config.js":"./config.js?v=24",
+"./deer.js":"./deer.js?v=24",
+"./evening.js":"./evening.js?v=24",
+"./gaze.js":"./gaze.js?v=24",
+"./look.js":"./look.js?v=24",
+"./main.js":"./main.js?v=24",
+"./orbit.js":"./orbit.js?v=24",
+"./pace.js":"./pace.js?v=24",
+"./paint.js":"./paint.js?v=24",
+"./particles.js":"./particles.js?v=24",
+"./person.js":"./person.js?v=24",
+"./props.js":"./props.js?v=24",
+"./sound.js":"./sound.js?v=24",
+"./store.js":"./store.js?v=24",
+"./village.js":"./village.js?v=24",
+"./winter.js":"./winter.js?v=24"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js">
-<link rel="modulepreload" href="./main.js?v=23">
-<link rel="modulepreload" href="./winter.js?v=23">
+<link rel="modulepreload" href="./main.js?v=24">
+<link rel="modulepreload" href="./winter.js?v=24">
 </head>
 <body>
 <canvas id="view" tabindex="0" role="img" aria-label="눈 덮인 들판과 비스듬히 흐르는 언 강. 전구를 단 커다란 크리스마스 트리와 눈 덮인 둥근 나무들, 불 켜진 오두막집과 산타의 썰매, 눈사람, 빨간 코 루돌프와 사슴들, 토끼와 여우가 있고, 사람들이 두고 간 소원 불빛이 떠 있다."></canvas>
@@ -174,7 +174,7 @@ body:has(#hint.show) #lamps *{pointer-events:none}
   <div id="title" class="glass" hidden><h1 id="name"></h1><p id="tally">불빛을 불러오는 중</p></div>
   <div id="tools">
   <button id="seeBtn" class="tool glass" type="button" aria-label="남겨진 소원 구경하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
-  <button id="askBtn" class="tool glass" type="button" aria-label="친구에게 불빛 부탁하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.3 7.6 12 13.2l7.7-5.6"/></svg></button>
+  <button id="askBtn" class="tool glass" type="button" aria-label="친구 초대하기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.5"/><path d="M4.3 7.6 12 13.2l7.7-5.6"/></svg></button>
   <button id="shotBtn" class="tool glass" type="button" aria-label="스토리용 장면 저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5M9.5 17.5h5"/></svg></button>
   <button id="sound" class="tool glass" type="button" aria-label="소리" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.7V5.8L7.2 9.5Z"/><path class="wave" d="M15 9.3c1.5 1.6 1.5 3.8 0 5.4M17.7 6.8c3 3 3 7.4 0 10.4"/><path class="off" d="M15.3 9.7l4.6 4.6M19.9 9.7l-4.6 4.6"/></svg></button>
   </div>
@@ -216,18 +216,11 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 </div></section>
 
 <section id="share" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="shareH">
-  <h2 id="shareH">친구에게 불빛 부탁하기</h2>
-  <div id="makeMine">
-    <p class="sub">내 이름이 붙은 겨울 길을 만들고, 친구들에게 링크를 보내요. 친구가 남긴 소원은 이름 없이 내 길에 쌓여요.</p>
-    <input type="text" id="pathName" maxlength="12" placeholder="이름이나 별명" aria-label="길에 붙일 이름" autocomplete="off">
-    <div class="row" style="margin-top:14px"><button class="plain" type="button" data-close>닫기</button><button class="go" id="makePath" type="button" disabled>내 길 만들기</button></div>
-  </div>
-  <div id="haveMine" hidden>
-    <p class="sub" id="shareLine"></p>
-    <div class="link"><input type="text" id="linkText" readonly aria-label="보낼 링크"><button id="copy" type="button">복사</button></div>
-    <p class="note" id="shareNote">메시지와 함께 복사돼요. 카카오톡이나 인스타 DM에 붙여 넣으면 돼요.</p>
-    <div class="row"><button class="plain" type="button" id="toMine">내 길 보기</button><button class="go" type="button" data-close>확인</button></div>
-  </div>
+  <h2 id="shareH">친구 초대하기</h2>
+  <p class="sub">받은 사람도 이 공간에 들어와 소원을 남길 수 있어요.</p>
+  <div class="link"><input type="text" id="linkText" readonly aria-label="보낼 링크"><button id="copy" type="button">복사</button></div>
+  <p class="note">메시지와 함께 복사돼요. 카카오톡이나 인스타 DM에 붙여 넣으면 돼요.</p>
+  <div class="row"><button class="plain" type="button" data-close>닫기</button></div>
 </div></section>
 
 <section id="shot" class="sheet" aria-hidden="true"><div role="dialog" aria-labelledby="shotH">
@@ -259,6 +252,6 @@ body:has(#hint.show) #lamps *{pointer-events:none}
 function lift(){const v=document.getElementById('veil');if(!v||v.className)return;v.className='off';document.body.classList.add('lit');document.querySelector('meta[name=theme-color]').content='#6f5a86';setTimeout(()=>v.remove(),3000)}
 setTimeout(lift,45000);
 </script>
-<script type="module" src="./wish.js?v=23" onerror="lift()"></script>
+<script type="module" src="./wish.js?v=24" onerror="lift()"></script>
 </body>
 </html>

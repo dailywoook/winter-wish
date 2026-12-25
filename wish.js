@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as db from './store.js';
 
 const BASE = location.origin + location.pathname; // 친구에게 보내는 링크의 앞부분
+const HELLO = 'hello'; // 초대 링크로 들어왔다는 표시
 const PLAZA = 'everyone', SHOWN = 40, LONG = 200; // LONG: 소원 글자 수. db/schema.sql의 두 곳과 함께 바꾼다
 const $ = id => document.getElementById(id);
 const canvas = $('view'), layer = $('lamps');
@@ -35,7 +36,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); hideCar
 
 /* ---------- 상태 ---------- */
 let view = null;
-let path = { id: PLAZA, name: '' }; // 지금 보고 있는 길
+let path = { id: PLAZA, name: '' }; // 지금 보고 있는 길. 예전에 만든 친구 길(p-로 시작하는 주소)도 계속 열린다
+let invited = false; // 초대 링크로 들어와 아직 소원 쓰기나 들판을 누르지 않았다
 let wishes = []; // {id, path, text, kind, x, z, at, local?}
 const mine = new Set(store.get('mine', []));
 const myPath = () => store.get('myPath', null);
@@ -47,9 +49,9 @@ function setTitle() {
   $('title').hidden = !named; document.body.classList.toggle('named', named); $('name').textContent = named ? path.name + '의 겨울 길' : '';
   const n = wishes.length;
   $('tally').innerHTML = n ? `불빛 <b>${n}</b>개` : '아직 불빛이 없어요';
-  const ask = $('ask'), visiting = path.id !== PLAZA && myPath()?.id !== path.id;
+  const ask = $('ask'), visiting = path.id === PLAZA ? invited : myPath()?.id !== path.id;
   ask.classList.toggle('show', visiting && !wishes.some(w => mine.has(w.id)));
-  $('askText').textContent = (path.name === '친구' ? '친구가' : path.name + '님이') + ' 이 길에 불빛 하나 두고 가 달래요.';
+  $('askText').textContent = path.id === PLAZA ? '친구가 소원을 남겨 달래요.' : (path.name === '친구' ? '친구가' : path.name + '님이') + ' 이 길에 불빛 하나 두고 가 달래요.';
 }
 
 /* ---------- 화면의 불빛 ---------- */
@@ -128,7 +130,7 @@ function listen() {
   }, () => { if (!had) { mix([]); $('tally').textContent = '불빛을 아직 불러오지 못했어요'; } });
 }
 function go(hash) {
-  const id = /^p-[a-z0-9]{12,24}$/.test(hash) ? hash : PLAZA;
+  const id = /^p-[a-z0-9]{12,24}$/.test(hash) ? hash : PLAZA; invited = hash === HELLO;
   path = { id, name: '' };
   if (id !== PLAZA) {
     const known = myPath()?.id === id ? myPath().name : null;
@@ -148,6 +150,9 @@ const fit = () => { if (!eye || eye.scale > 1.01) return; const s = $('write').s
 eye?.addEventListener('resize', fit); eye?.addEventListener('scroll', fit);
 $('leave').addEventListener('click', () => { hideCard(); $('writeSub').textContent = !db.ready ? '지금은 저장할 수 없어 이 기기에만 남아요.' : path.id === PLAZA ? '이름 없이 남아요.' : (path.name === '친구' ? '친구의' : path.name + '님의') + ' 길에 이름 없이 남아요.'; $('writeSub').textContent += ' 남기기를 누르면 자리를 고르고, 편지지 바깥을 누르면 닫혀요.'; onText(); fit(); open('write'); if (!db.ready) toast('지금은 저장할 수 없어 이 기기에만 남아요'); setTimeout(() => text.focus({ preventScroll: true }), 300); });
 $('askGo').addEventListener('click', () => $('leave').click());
+// 초대 안내는 소원을 쓰거나 들판을 누르면 사라진다
+const greeted = () => { if (invited) { invited = false; setTitle(); } };
+$('leave').addEventListener('click', greeted); canvas.addEventListener('pointerdown', greeted);
 
 let placing = null; // {text, kind, tapped:[x,z], at}
 // 다 쓰고 남기기나 엔터를 누르거나 자판을 내리면 자리 고르기로 넘어간다
@@ -271,32 +276,20 @@ $('seeBtn').addEventListener('click', () => {
   open('see');
 });
 
-/* ---------- 친구에게 부탁하기 ---------- */
-const nameIn = $('pathName');
-nameIn.addEventListener('input', () => { $('makePath').disabled = !nameIn.value.trim(); });
-const linkOf = p => BASE + '#' + p.id;
-const message = p => `${p.name}의 겨울 길에 불빛 하나 두고 가 줘\n${linkOf(p)}`;
-function showShare() {
-  const p = myPath();
-  $('makeMine').hidden = !!p; $('haveMine').hidden = !p;
-  if (p) { $('shareLine').textContent = `"${p.name}의 겨울 길"이 생겼어요. 이 링크를 받은 친구가 소원을 두고 가면 내 길에 불빛이 하나씩 늘어요.`; $('linkText').value = linkOf(p); }
-  else $('makePath').disabled = !nameIn.value.trim();
-  open('share');
-}
-$('askBtn').addEventListener('click', () => { hideCard(); showShare(); });
-$('makePath').addEventListener('click', async () => {
-  const name = nameIn.value.trim().slice(0, 12); if (!name) return;
-  if (!db.ready) { toast('지금은 길을 만들 수 없어요'); return; }
-  $('makePath').disabled = true;
-  try { const p = await db.makePath(name); store.set('myPath', p); nameIn.value = ''; showShare(); }
-  catch (e) { toast(e.why === 'refused' ? '이 이름은 쓸 수 없어요' : '길을 만들지 못했어요. 잠시 뒤 다시 해 주세요'); $('makePath').disabled = false; }
+/* ---------- 친구 초대하기 ---------- */
+// 길을 따로 만들지 않고 모두가 함께 쓰는 이 공간의 주소를 보낸다. 휴대폰에서는 공유 창을 바로 연다
+const LINK = BASE + '#' + HELLO, INVITE = '겨울 들판에 소원 하나 남겨 줘';
+$('askBtn').addEventListener('click', async () => {
+  hideCard();
+  if (matchMedia('(pointer:coarse)').matches && navigator.share) {
+    try { await navigator.share({ title: document.title, text: INVITE, url: LINK }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  $('linkText').value = LINK; open('share');
 });
 $('copy').addEventListener('click', async () => {
-  const p = myPath(); if (!p) return;
-  try { await navigator.clipboard.writeText(message(p)); toast('메시지와 링크를 복사했어요'); }
+  try { await navigator.clipboard.writeText(INVITE + '\n' + LINK); toast('메시지와 링크를 복사했어요'); }
   catch { const i = $('linkText'); i.focus(); i.select(); toast('링크를 길게 눌러 복사해 주세요'); }
 });
-$('toMine').addEventListener('click', () => { closeAll(); location.hash = myPath().id; });
 
 /* ---------- 스토리용 장면 ---------- */
 let shotBlob = null, shotUrl = '';
